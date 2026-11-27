@@ -1,6 +1,6 @@
-defmodule FactorioControl.ConsoleConfirmationTest do
+defmodule Effectorio.ConsoleConfirmationTest do
   use ExUnit.Case, async: true
-  alias FactorioControl.Eyg
+  alias Effectorio.Eyg
 
   @code """
   match perform ConfirmLuaConsole({confirm: True({})}) {

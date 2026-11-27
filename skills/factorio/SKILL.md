@@ -1,7 +1,7 @@
 ---
 name: factorio
-description: Inspect and play Factorio through the factorio-control project's typed EYG effects. Use for moving the bot, mining, crafting, building, transferring items, diagnosing factories, and constructing or verifying production automation. Includes safe recovery after failed or uncertain actions.
-compatibility: A factorio-control checkout, matching running server/mod, Elixir/OTP, the Gleam compiler with the mix_gleam archive, and the locked EYG Hex dependencies.
+description: Inspect and play Factorio through Effectorio's typed EYG effects. Use for moving the bot, mining, crafting, building, transferring items, diagnosing factories, and constructing or verifying production automation. Includes safe recovery after failed or uncertain actions.
+compatibility: A Effectorio checkout, matching running server/mod, Elixir/OTP, the Gleam compiler with the mix_gleam archive, and the locked EYG Hex dependencies.
 ---
 
 # Play Factorio
@@ -157,10 +157,10 @@ unavailability and continue with in-conversation checkpoints.
    all server restarts. New names require explicit empty `SpawnBot`; inspections
    never create them. Do not move, mine, craft or transfer for a status query.
 
-## Run factorio-control
+## Run Effectorio
 
 Run commands from the checkout root. Use the game and Elixir/OTP versions
-specified in `README.md` and a matching `mods/factorio-control` revision. The
+specified in `README.md` and a matching `mods/effectorio` revision. The
 headless distribution, saves, build output and local credentials are unversioned.
 
 ### Credentials, endpoints and evaluator
@@ -188,7 +188,7 @@ headless distribution, saves, build output and local credentials are unversioned
 - Continuations live only inside a run's evaluation process. Never transfer or
   replay them across runs, and never replay uncertain mutations after a failure.
 - Factorio multiplayer defaults to **UDP 34197** and RCON to **TCP 27015**.
-  `mix factorio.eyg` defaults to RCON at `localhost:27015`; select another
+  `mix effectorio.eyg` defaults to RCON at `localhost:27015`; select another
   endpoint with `--host HOST --port PORT`. RCON is unencrypted: keep it on a
   trusted private network or use a separately configured secure transport.
 
@@ -197,12 +197,12 @@ headless distribution, saves, build output and local credentials are unversioned
 - Inspect listeners and process ownership before starting a server. Use **one
   Elixir Port owner per save**; do not launch a second server to troubleshoot a
   connection failure. EYG commands connect to an existing server.
-- `mix factorio.server` owns the server process, streams its logs and uses
+- `mix effectorio.server` owns the server process, streams its logs and uses
   `scripts/server` to start `factorio/saves/my-save.zip` with the linked project
   mod. Follow `README.md` for installation/save creation and `server-settings.json`
   for server settings. Confirm that the mod is enabled.
-- Stop through `FactorioControl.Server.stop/1` in the owning Elixir session, or
-  send SIGTERM to the verified `mix factorio.server` owner. Confirm save completion,
+- Stop through `Effectorio.Server.stop/1` in the owning Elixir session, or
+  send SIGTERM to the verified `mix effectorio.server` owner. Confirm save completion,
   game exit and released listeners before replacing that owner. Forced cleanup
   is not a reliable save boundary. Preserve old saves before recovering from a
   validated save/autosave after an interrupted shutdown.
@@ -210,13 +210,13 @@ headless distribution, saves, build output and local credentials are unversioned
 Begin with a read-only simulation check, without starting another server:
 
 ```sh
-mix factorio.eyg --effects InspectSimulation scenarios/simulation.eyg
+mix effectorio.eyg --effects InspectSimulation scenarios/simulation.eyg
 ```
 
 For the existing iron layout, a further read-only check is:
 
 ```sh
-mix factorio.eyg --effects InspectBot,InspectEntity scenarios/iron-pipeline/inspect.eyg
+mix effectorio.eyg --effects InspectBot,InspectEntity scenarios/iron-pipeline/inspect.eyg
 ```
 
 The second program assumes specific save coordinates. For a different world,
@@ -226,9 +226,9 @@ before using any construction program; completed construction is not a safe retr
 ## Gameplay boundary
 
 - Inspect and change the world **only through typed EYG host effects executed by
-  EYG programs**, normally `mix factorio.eyg`. Grant only the effects needed by
+  EYG programs**, normally `mix effectorio.eyg`. Grant only the effects needed by
   that phase with `--effects`.
-- Do not use direct RCON/Lua, console commands, `Bot.call`, `mix factorio` gameplay
+- Do not use direct RCON/Lua, console commands, `Bot.call`, `mix effectorio` gameplay
   subcommands, save-file inspection, or administrator scripts as alternatives.
   Reading source/contracts and analyzing captured EYG receipts is fine.
 - Missing observations/actions require extending the typed host contract and
@@ -239,7 +239,7 @@ before using any construction program; completed construction is not a safe retr
   Prefer fake-backend and isolated Lua tests; do not run item-granting live test
   fixtures in the user's playing world.
 - Server installation/start/stop is separate lifecycle work and uses the Elixir
-  Port owner (`mix factorio.server` / `FactorioControl.Server`), not a gameplay
+  Port owner (`mix effectorio.server` / `Effectorio.Server`), not a gameplay
   escape hatch. Do not force-kill the game to obtain a save or fix a failed action.
 - Validate mod changes against the headless server and typed EYG interface.
   Do not inspect or verify graphical-client connectivity, integration, installation,

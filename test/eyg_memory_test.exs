@@ -1,6 +1,6 @@
-defmodule FactorioControl.Eyg.MemoryTest do
+defmodule Effectorio.Eyg.MemoryTest do
   use ExUnit.Case, async: true
-  alias FactorioControl.{Eyg, Eyg.Memory, Eyg.Adapter}
+  alias Effectorio.{Eyg, Eyg.Memory, Eyg.Adapter}
 
   setup do
     root = Path.join(System.tmp_dir!(), "eyg-notes-#{System.unique_integer([:positive])}")

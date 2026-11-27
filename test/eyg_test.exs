@@ -1,6 +1,6 @@
-defmodule FactorioControl.EygTest do
+defmodule Effectorio.EygTest do
   use ExUnit.Case, async: true
-  alias FactorioControl.{Eyg, Eyg.Evaluator}
+  alias Effectorio.{Eyg, Eyg.Evaluator}
 
   defp options(extra), do: Keyword.merge([timeout: 5000], extra)
   defp ok(data, tick \\ 1), do: {:ok, %{"ok" => true, "tick" => tick, "data" => data}}

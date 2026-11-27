@@ -1,10 +1,10 @@
-defmodule FactorioControl.Eyg.Adapter do
+defmodule Effectorio.Eyg.Adapter do
   @moduledoc """
   Deterministic single-program gameplay boundary. Configuration belongs to the
   operator; requests cannot choose grants, endpoints, actors, paths or commands.
   No dependency installation, lifecycle operation or retry occurs here.
   """
-  alias FactorioControl.{Bot, Eyg, Rcon}
+  alias Effectorio.{Bot, Eyg, Rcon}
 
   @read_only_effects ~w(InspectCombat InspectEquipment DescribeEffect Inspect InspectBot
     InspectEntity InspectResources InspectAction InspectSimulation InspectRecipe InspectArea

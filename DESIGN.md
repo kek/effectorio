@@ -1,4 +1,4 @@
-# Factorio Control design
+# Effectorio design
 
 This is the maintained design reference. The current implementation targets **Factorio 2.1.25**, validated in the isolated native engine suite; the live proof of concept used 2.1.24. Earlier plans targeted 2.0; compatibility with 2.0 is not claimed. The host requires Elixir 1.18+ and OTP 27+ and has no external dependencies.
 
@@ -17,18 +17,18 @@ Shared JS evaluator ↔ Elixir host / effect handlers
 Factorio headless server
           |
           v
-factorio-control mod -> character and world
+effectorio mod -> character and world
 ```
 
 The mod owns the character and actions spanning ticks. The Elixir host serializes RCON requests and decodes structured results. A normal client can join with a separate character to observe. The mod is installed in both server and client; versions and enabled mods must match.
 
 ## Server and transport
 
-`FactorioControl.Server` optionally owns the headless OS process through an Elixir `Port`; `mix factorio.server` runs that owner and streams output. The Port launches `scripts/server`, which execs Factorio with the game save, mod, and `server-settings.json` as described in the README. The password must be supplied through `FACTORIO_RCON_PASSWORD`; the script never reads or commits credentials itself. The settings disable auto-pause so simulation continues without players. Game clients connect on `34197/UDP`; RCON uses `27015/TCP`. The protocol is unencrypted and belongs on localhost or a private network.
+`Effectorio.Server` optionally owns the headless OS process through an Elixir `Port`; `mix effectorio.server` runs that owner and streams output. The Port launches `scripts/server`, which execs Factorio with the game save, mod, and `server-settings.json` as described in the README. The password must be supplied through `FACTORIO_RCON_PASSWORD`; the script never reads or commits credentials itself. The settings disable auto-pause so simulation continues without players. Game clients connect on `34197/UDP`; RCON uses `27015/TCP`. The protocol is unencrypted and belongs on localhost or a private network.
 
 The server owner retains the latest 64 KiB of output, monitors the OS exit status, and exposes startup/readiness/status and stop operations. `/quit` on stdin requests a save and graceful shutdown; stop waits for the actual exit status. It does not rely on closing a Port to kill the OS child. SIGTERM or `q` plus Enter in the Mix task requests this shutdown. `r` plus Enter invokes `Server.restart/1`: the same owner waits for OS exit status zero before launching the same executable, arguments, working directory and credentials again. Quit/SIGTERM cancels pending restart intent; duplicate restart requests share one shutdown/relaunch. Restarted processes get fresh readiness/log state and retain subscribers. A shutdown timeout clears restart intent and leaves ownership and logs available for inspection, with no automatic restart. Nonzero exits and failed launches are reported rather than retried; retained credentials are redacted from diagnostic status. Forced VM/OS termination can bypass cleanup and requires external process supervision for a stronger lifecycle guarantee.
 
-`FactorioControl.Rcon` is a separate GenServer owning a passive TCP socket. Source RCON packets have a little-endian signed length, request ID and type, UTF-8 body, and two null terminators. Authentication uses type 3; commands use type 2. The client accepts an optional empty type-0 authentication packet, verifies the type-2 reply and ID, and rejects ID -1.
+`Effectorio.Rcon` is a separate GenServer owning a passive TCP socket. Source RCON packets have a little-endian signed length, request ID and type, UTF-8 body, and two null terminators. Authentication uses type 3; commands use type 2. The client accepts an optional empty type-0 authentication packet, verifies the type-2 reply and ID, and rejects ID -1.
 
 Commands use `/sc` (`/silent-command`) and `rcon.print`. Script commands disable achievements; the game may require repeating the initial command. The client never automatically confirms or repeats it. Lua is wrapped in `pcall` and terminated with a random completion marker. The receiver skips empty packets, joins fragments (even a split marker), validates nonempty response IDs, packet sizes and terminators, and applies a single deadline to the entire response. Frames are capped at 4 MiB and accumulated replies at 16 MiB.
 
@@ -36,7 +36,7 @@ A transport/protocol failure closes the socket and reports an **unknown outcome*
 
 ## Mod interface
 
-`mods/factorio-control` exposes `remote.call("bot", "request", request)`. Requests are `{method = "...", args = {...}}`; remote functions return data and the RCON entry point prints JSON through `helpers.table_to_json`. Host arguments are JSON-encoded and then escaped as Lua string bytes, never interpolated as Lua expressions.
+`mods/effectorio` exposes `remote.call("bot", "request", request)`. Requests are `{method = "...", args = {...}}`; remote functions return data and the RCON entry point prints JSON through `helpers.table_to_json`. Host arguments are JSON-encoded and then escaped as Lua string bytes, never interpolated as Lua expressions.
 
 Success responses are `{ok = true, tick = game.tick, data = ...}`. Errors are `{ok = false, tick = game.tick, error = {code = "...", message = "..."}}`. A successful transport call can contain a game error. Empty Lua collections currently serialize as `{}` rather than `[]`; nonempty inventory collections contain `{name, quality, count}` entries.
 
@@ -80,7 +80,7 @@ The Elixir/mod production scenario subsequently walked to coal, mined 12 pieces,
 
 ## EYG effect boundary
 
-`FactorioControl.Eyg.Evaluator` embeds upstream EYG in the Elixir VM, following
+`Effectorio.Eyg.Evaluator` embeds upstream EYG in the Elixir VM, following
 the upstream guide for embedding EYG in Erlang programs. The Hex packages
 `eyg_parser`, `eyg_analysis` and `eyg_interpreter` publish Gleam source only;
 `mix_gleam` compiles them, and `mix.lock` pins them with their dependencies.

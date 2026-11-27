@@ -1,6 +1,6 @@
-defmodule FactorioControl.ServerTest do
+defmodule Effectorio.ServerTest do
   use ExUnit.Case, async: true
-  alias FactorioControl.Server
+  alias Effectorio.Server
 
   defp fixture(context, script) do
     dir =

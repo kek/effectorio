@@ -70,10 +70,10 @@ items, research flags or administrator material fixtures were used.
 With the RCON environment configured:
 
 ```sh
-mix factorio.eyg --effects InspectBot,InspectMachine,InspectEntity scenarios/expansion/inspect-core.eyg
-mix factorio.eyg --effects InspectEntity scenarios/expansion/brick-stock.eyg
-mix factorio.eyg --effects InspectMachine scenarios/expansion/verify-walls-1.eyg
-mix factorio.eyg --effects InspectMachine scenarios/expansion/verify-walls-2.eyg
+mix effectorio.eyg --effects InspectBot,InspectMachine,InspectEntity scenarios/expansion/inspect-core.eyg
+mix effectorio.eyg --effects InspectEntity scenarios/expansion/brick-stock.eyg
+mix effectorio.eyg --effects InspectMachine scenarios/expansion/verify-walls-1.eyg
+mix effectorio.eyg --effects InspectMachine scenarios/expansion/verify-walls-2.eyg
 ```
 
 The two wall checks inspect 53 exact positions each, staying below the 100-effect

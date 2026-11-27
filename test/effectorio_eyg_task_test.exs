@@ -1,4 +1,4 @@
-defmodule Mix.Tasks.Factorio.EygTest do
+defmodule Mix.Tasks.Effectorio.EygTest do
   use ExUnit.Case, async: false
   import ExUnit.CaptureIO
 
@@ -49,7 +49,7 @@ defmodule Mix.Tasks.Factorio.EygTest do
             assert {1, 3, "test-secret"} = receive_packet(socket)
             :ok = :gen_tcp.send(socket, packet(1, 2, ""))
             {id, 2, command} = receive_packet(socket)
-            [marker] = Regex.run(~r/__FACTORIO_CONTROL_[0-9A-F]+__/, command)
+            [marker] = Regex.run(~r/__EFFECTORIO_[0-9A-F]+__/, command)
             [_, encoded] = Regex.run(~r/json_to_table\("([^"]*)"\)/, command)
 
             request =
@@ -76,7 +76,7 @@ defmodule Mix.Tasks.Factorio.EygTest do
       File.write!(source, "let _ = perform Stop({})\n1")
 
       capture_io(fn ->
-        Mix.Tasks.Factorio.Eyg.run(
+        Mix.Tasks.Effectorio.Eyg.run(
           unquote(selection) ++
             [
               "--host",
@@ -114,7 +114,7 @@ defmodule Mix.Tasks.Factorio.EygTest do
         :ok = :gen_tcp.send(confirmation, packet(1, 2, ""))
         assert {2, 2, first} = receive_packet(confirmation)
         assert {3, 2, ^first} = receive_packet(confirmation)
-        [marker] = Regex.run(~r/__FACTORIO_CONTROL_[0-9A-F]+__/, first)
+        [marker] = Regex.run(~r/__EFFECTORIO_[0-9A-F]+__/, first)
         :ok = :gen_tcp.send(confirmation, packet(3, 0, marker))
         assert {:error, :closed} = :gen_tcp.recv(confirmation, 0, 5000)
         assert {:error, :closed} = :gen_tcp.recv(primary, 0, 5000)
@@ -133,7 +133,7 @@ defmodule Mix.Tasks.Factorio.EygTest do
 
     text =
       capture_io(fn ->
-        Mix.Tasks.Factorio.Eyg.run([
+        Mix.Tasks.Effectorio.Eyg.run([
           "--host",
           "127.0.0.1",
           "--port",
@@ -157,7 +157,7 @@ defmodule Mix.Tasks.Factorio.EygTest do
     trace = Path.join(directory, "denied.jsonl")
 
     assert_raise Mix.Error, ~r/requires an explicit ConfirmLuaConsole grant/, fn ->
-      Mix.Tasks.Factorio.Eyg.run(["--confirm-achievements", "--trace", trace, "missing.eyg"])
+      Mix.Tasks.Effectorio.Eyg.run(["--confirm-achievements", "--trace", trace, "missing.eyg"])
     end
 
     refute File.exists?(trace)
@@ -170,7 +170,7 @@ defmodule Mix.Tasks.Factorio.EygTest do
 
     for bot <- ["", "Miner", "a\n", String.duplicate("a", 33)] do
       assert_raise Mix.Error, ~r/--bot must match/, fn ->
-        Mix.Tasks.Factorio.Eyg.run(["--bot", bot, "--trace", trace, "missing.eyg"])
+        Mix.Tasks.Effectorio.Eyg.run(["--bot", bot, "--trace", trace, "missing.eyg"])
       end
     end
 

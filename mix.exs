@@ -1,9 +1,9 @@
-defmodule FactorioControl.MixProject do
+defmodule Effectorio.MixProject do
   use Mix.Project
 
   def project do
     [
-      app: :factorio_control,
+      app: :effectorio,
       version: "0.1.0",
       elixir: "~> 1.18",
       # Upstream EYG packages publish Gleam source only; mix_gleam compiles them

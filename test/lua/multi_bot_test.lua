@@ -1,10 +1,11 @@
 -- Isolated named-character tests; no server or gameplay fixtures.
-package.path = 'mods/factorio-control/?.lua;' .. package.path
+package.path = 'mods/effectorio/?.lua;' .. package.path
 package.loaded.expansion = {register = function() end}
 defines = {direction = {north=0,northeast=2,east=4,southeast=6,south=8,southwest=10,west=12,northwest=14},
-  entity_status = {}, events = {on_tick=1}}
-local tick, request, init
+  entity_status = {}, events = {on_tick=1}, inventory = {}}
+local tick, request, init, configuration_changed
 script = {active_mods={base='2.1.24'}, on_init=function(fn) init=fn end,
+  on_configuration_changed=function(fn) configuration_changed=fn end,
   on_event=function(_,fn) tick=fn end}
 remote = {add_interface=function(_,i) request=i.request end}
 storage, prototypes = {}, {item={},entity={}}
@@ -20,10 +21,14 @@ surface.create_entity=function(spec) created=created+1; return character(spec.po
 surface.find_entities_filtered=function() return {} end
 game = {tick=100,surfaces={nauvis=surface},forces={player=force},speed=1,connected_players={}}
 local legacy = {sequence=7,actions={},character=character(1,2)}
-storage.bot=legacy
-dofile('mods/factorio-control/control.lua')
+dofile('mods/effectorio/control.lua')
 init()
+local named = {sequence=4,actions={},character=character(3,4)}
+storage._migrated = {['factorio-control']={bot=legacy,bots={default=legacy,existing=named}}}
+configuration_changed()
 assert(storage.bots.default==legacy and storage.bot==legacy)
+assert(storage.bots.existing==named and storage._migrated['factorio-control']==nil)
+configuration_changed()
 local function call(bot,method,args) return request{bot=bot,method=method,args=args or {}} end
 local function ok(bot,method,args)
   local r=call(bot,method,args); assert(r.ok, r.error and r.error.message); return r.data
@@ -34,6 +39,7 @@ end
 -- Old requests and explicit default name address the same existing actor.
 assert(ok(nil,'spawn').existing and ok('default','spawn').existing and created==0)
 assert(ok(nil,'inspect').position.x==1)
+assert(ok('existing','inspect').position.x==3)
 -- Unknown inspection never spawns; invalid names never allocate registry entries.
 denied('unknown_bot','missing','inspect')
 for _,n in ipairs({'','Bad','a.b','a/b',string.rep('a',33)}) do denied('invalid_bot',n,'spawn') end
@@ -75,12 +81,12 @@ assert(ok('mining','action',{id=3}).error.code=='timeout')
 denied('unknown_action','lights','action',{id=999})
 assert(ok(nil,'inspect').position.x==1)
 -- Hard cap bounds per-tick work, including the migrated default character.
-for i=1,5 do ok('extra'..i,'spawn',{position={x=i,y=0}}) end
+for i=1,4 do ok('extra'..i,'spawn',{position={x=i,y=0}}) end
 denied('bot_limit','overflow','spawn',{position={x=0,y=0}})
 assert(storage.bots.overflow==nil)
 -- Simulate a mod reload/save load: registry and legacy character stay identical.
 local saved=storage.bots
-dofile('mods/factorio-control/control.lua')
+dofile('mods/effectorio/control.lua')
 assert(ok('lights','spawn').existing)
 assert(storage.bots==saved and storage.bots.default==legacy)
 print('multi_bot_test: passed')

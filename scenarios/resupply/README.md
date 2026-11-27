@@ -71,8 +71,8 @@ program inputs and thousandths in observations.
 Near the factory centre (commissioning observation point: `(39.5,-15.5)`):
 
 ```sh
-mix factorio.eyg --effects InspectEntity,InspectMachine,InspectTransport scenarios/resupply/verify-ammo.eyg
-mix factorio.eyg --effects InspectTransport scenarios/resupply/inspect-northern-ammo.eyg
+mix effectorio.eyg --effects InspectEntity,InspectMachine,InspectTransport scenarios/resupply/verify-ammo.eyg
+mix effectorio.eyg --effects InspectTransport scenarios/resupply/inspect-northern-ammo.eyg
 ```
 
 This checks the original nine loader connections; instantaneous pickup belt
@@ -81,7 +81,7 @@ counts are included. A moving packet can be between sampled tiles.
 Near the copper outpost (for example `(-60.5,-0.5)`):
 
 ```sh
-mix factorio.eyg --effects InspectMachine,InspectTransport scenarios/resupply/inspect-copper.eyg
+mix effectorio.eyg --effects InspectMachine,InspectTransport scenarios/resupply/inspect-copper.eyg
 ```
 
 The copper guard is included in this separate check because it is beyond the

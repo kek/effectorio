@@ -1,4 +1,4 @@
-# Factorio Control
+# Effectorio
 
 For an agent restricted to a single direct EYG tool, use the
 [gameplay-only Pi adapter](integrations/pi/README.md). Its deterministic host
@@ -21,7 +21,7 @@ before enabling console access. After explicitly accepting the permanent loss
 of achievements for that save, run this once:
 
 ```sh
-mix factorio.eyg --effects ConfirmLuaConsole --confirm-achievements scenarios/confirm-lua-console.eyg
+mix effectorio.eyg --effects ConfirmLuaConsole --confirm-achievements scenarios/confirm-lua-console.eyg
 ```
 
 This separately granted setup effect sends only two identical, fixed print
@@ -49,20 +49,27 @@ Export `FACTORIO_RCON_PASSWORD` locally. If a trusted, unversioned `.envrc` supp
 
 ```sh
 set -a; source .envrc; set +a
-mix factorio.server
+mix effectorio.server
 ```
 
-`mix factorio.server` owns the game process through an Elixir `Port` and streams its output.
+`mix effectorio.server` owns the game process through an Elixir `Port` and streams its output.
 **To save and quit, type `q` then Enter** (`quit` also works).
 **To save and restart, type `r` then Enter** (`restart` also works). The
 launcher keeps streaming logs while the Port owner waits for a clean process
 exit before relaunching the same server, save, arguments and credentials. Terminal input is line-buffered; other text is
 ignored rather than forwarded as game commands.
 
-It launches `scripts/server`, which links the mod from `mods/factorio-control` into the server's mod directory and execs the game with `my-save.zip` and `server-settings.json`. These settings keep ticks advancing with no connected players. If the mod was previously disabled, enable `factorio-control` in `factorio/mods/mod-list.json` before starting.
+It launches `scripts/server`, which links the Effectorio mod from `mods/effectorio` into the server's mod directory and execs the game with `my-save.zip` and `server-settings.json`. These settings keep ticks advancing with no connected players. If the mod was previously disabled, enable its mod ID, `effectorio`, in `factorio/mods/mod-list.json` before starting.
+
+When upgrading an existing save, stop the old server and back up the save.
+Disable the previous mod (`factorio-control` or `dark-factorio`) and enable
+`effectorio` before loading the save with `mix effectorio.server`. Factorio transfers the bot
+registry and action history, including references to existing characters and
+their inventories. Keep both changes in the same load so the new mod can receive
+the old mod's storage.
 
 For a graphical client, install the same mod revision in the client's actual
-write-data mod directory (normally `~/.factorio/mods/factorio-control` on Linux)
+write-data mod directory (normally `~/.factorio/mods/effectorio` on Linux)
 and connect to the server's multiplayer endpoint, normally `localhost:34197`.
 Standalone installations may use a different write-data path; on an explicitly
 requested client-setup task, check `Write data path` in its log. This unpublished
@@ -79,17 +86,17 @@ RCON listens on TCP port 27015; game clients use UDP port 34197. RCON is unencry
 To own the server from an interactive Elixir session instead, use `iex -S mix`:
 
 ```elixir
-{:ok, server} = FactorioControl.Server.start_link()
-FactorioControl.Server.await_ready(server)
-FactorioControl.Server.status(server)
+{:ok, server} = Effectorio.Server.start_link()
+Effectorio.Server.await_ready(server)
+Effectorio.Server.status(server)
 # Save and restart the game under the same owner:
-FactorioControl.Server.restart(server)
+Effectorio.Server.restart(server)
 # After playing:
-FactorioControl.Server.stop(server)
+Effectorio.Server.stop(server)
 ```
 
 Use one server launcher at a time. `Server.stop/1` sends `/quit` through the
-Port's stdin and waits for the process to save and exit. `mix factorio.server`
+Port's stdin and waits for the process to save and exit. `mix effectorio.server`
 accepts `q`/`quit` or `r`/`restart` plus Enter and also handles SIGTERM for
 orderly shutdown. Repeated restart input is ignored while saving; `q` or SIGTERM
 cancels a pending restart. Restart preserves the owner PID, so signal handling
@@ -105,18 +112,18 @@ Server ownership is opt-in, so running client commands or tests does not launch
 a second game server.
 
 Server restarts reload on-disk Lua mod changes. Elixir launcher changes (including
-new keyboard commands) need a one-time exit and fresh `mix factorio.server` launch;
+new keyboard commands) need a one-time exit and fresh `mix effectorio.server` launch;
 an already-running launcher does not gain commands just by editing files.
 
 ## Control the bot
 
 ```sh
-mix factorio spawn '{"position":{"x":29,"y":-38}}'
-mix factorio inspect '{"radius":8}'
-mix factorio walk_to '{"position":{"x":35,"y":-35},"timeout_ticks":600}'
+mix effectorio spawn '{"position":{"x":29,"y":-38}}'
+mix effectorio inspect '{"radius":8}'
+mix effectorio walk_to '{"position":{"x":35,"y":-35},"timeout_ticks":600}'
 # Use the returned action ID:
-mix factorio action '{"id":1}'
-mix factorio stop
+mix effectorio action '{"id":1}'
+mix effectorio stop
 ```
 
 `spawn` creates an empty character or returns the existing living bot. It grants no starter items. Transfer supplies from a nearby friendly character or chest using `transfer`; see [DESIGN.md](DESIGN.md) for request fields and limits. The first POC character and its smelting line are separate from the mod-owned bot.
@@ -124,7 +131,7 @@ mix factorio stop
 The Elixir API is also available from `iex -S mix`:
 
 ```elixir
-alias FactorioControl.{Bot, Rcon}
+alias Effectorio.{Bot, Rcon}
 {:ok, client} = Rcon.start_link(password: System.fetch_env!("FACTORIO_RCON_PASSWORD"))
 {:ok, %{"data" => %{"id" => id}}} =
   Bot.call(client, :walk_to, %{"position" => %{"x" => 35, "y" => -35}})
@@ -190,7 +197,7 @@ time (`HEX_HTTP_CONCURRENCY=1` unless already set), because parallel fetches can
 race with mix_gleam's dependency rewriting and leave a package half extracted.
 If that happened in an earlier checkout, delete `deps/` and fetch again.
 
-`FactorioControl.Eyg.Evaluator` turns the JSON-shaped effect contracts into EYG
+`Effectorio.Eyg.Evaluator` turns the JSON-shaped effect contracts into EYG
 types, rejects programs that use ungranted effects or wrong shapes before they
 run, validates every effect argument and host reply exactly, and drives the
 interpreter's pause/resume loop. Each run gets its own process with a 128 MiB
@@ -206,14 +213,14 @@ only in the evaluation process and are lost when a run ends.
 With a running server, RCON credentials and an existing idle bot, run:
 
 ```sh
-mix factorio.eyg --effects Inspect,WalkTo,Mine,Transfer,Wait scenarios/production.eyg
+mix effectorio.eyg --effects Inspect,WalkTo,Mine,Transfer,Wait scenarios/production.eyg
 ```
 
 This **changes the world**: it selects an available tile in the known coal patch,
 mines 12 coal, returns to the POC iron line, collects finished plates, gives five
 coal to each machine, and checks for fresh iron plates for at most 1,200 ticks.
 It creates no items. It assumes the same world layout as `scenarios/production.exs`;
-prepare the bot explicitly with `mix factorio spawn` if needed. Use one controller
+prepare the bot explicitly with `mix effectorio spawn` if needed. Use one controller
 at a time. The EYG program has passed fake-backend tests and a live run starting
 with the original coal tile depleted and 100 plates blocking the furnace. The
 reported `before`/`after` counts describe furnace output after collecting the old
@@ -244,8 +251,8 @@ Names match `[a-z][a-z0-9_-]{0,31}`. Up to **eight** named characters, including
 history remain `default`; old commands and EYG programs continue to address it.
 
 ```sh
-mix factorio.eyg --bot mining --effects SpawnBot tmp/spawn-mining.eyg
-mix factorio.eyg --bot mining --effects InspectBot tmp/inspect-mining.eyg
+mix effectorio.eyg --bot mining --effects SpawnBot tmp/spawn-mining.eyg
+mix effectorio.eyg --bot mining --effects InspectBot tmp/inspect-mining.eyg
 ```
 
 Create the first program with an explicitly selected safe spawn position:
@@ -276,7 +283,7 @@ Run the same inspections used to diagnose the production line, without granting
 movement, mining, building, transfers, or stopping:
 
 ```sh
-mix factorio.eyg \
+mix effectorio.eyg \
   --effects InspectBot,InspectEntity,InspectResources,InspectSimulation \
   scenarios/inspect.eyg
 ```

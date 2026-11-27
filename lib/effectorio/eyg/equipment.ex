@@ -1,4 +1,4 @@
-defmodule FactorioControl.Eyg.Equipment do
+defmodule Effectorio.Eyg.Equipment do
   @moduledoc "Typed character equipment inspection and metadata-preserving slot transfers."
   defp record(fields), do: %{"kind" => "record", "fields" => Map.new(fields)}
   defp scalar(kind), do: %{"kind" => kind}

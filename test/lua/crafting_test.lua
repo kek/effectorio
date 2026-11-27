@@ -1,10 +1,11 @@
 -- Pure Lua lifecycle checks: no Factorio process, RCON, or game world required.
-package.path = 'mods/factorio-control/?.lua;' .. package.path
-defines = {direction = {}, entity_status = {}, events = {on_tick = 1}}
+package.path = 'mods/effectorio/?.lua;' .. package.path
+defines = {direction = {}, entity_status = {}, events = {on_tick = 1}, inventory = {}}
 for i, name in ipairs({'north','northeast','east','southeast','south','southwest','west','northwest'}) do defines.direction[name] = i end
 local tick, request
 script = {
   on_init = function(_) end,
+  on_configuration_changed = function(_) end,
   on_event = function(_, fn) tick = fn end,
   active_mods = {base = '2.1.24'}
 }
@@ -12,7 +13,7 @@ remote = {add_interface = function(_, interface) request = interface.request end
 game = {tick = 0}
 prototypes = {item = {gear = {type = 'item'}}}
 storage = {}
-dofile('mods/factorio-control/control.lua')
+dofile('mods/effectorio/control.lua')
 
 local items, full, recipe
 local function reset(iron)

@@ -30,7 +30,7 @@ specific to the current world/save. Reuse it across sessions for that world only
 use a different directory for a new/reset save. For example:
 
 ```sh
-export FACTORIO_EYG_MEMORY_ROOT="$HOME/.local/state/factorio-control/world-name"
+export FACTORIO_EYG_MEMORY_ROOT="$HOME/.local/state/effectorio/world-name"
 ```
 
 From the checkout, start a separate gameplay session:

@@ -1,4 +1,4 @@
-defmodule Mix.Tasks.Factorio.Adapter do
+defmodule Mix.Tasks.Effectorio.Adapter do
   use Mix.Task
   @shortdoc "Run one JSON-encoded EYG request from stdin (operator-configured)"
 
@@ -12,7 +12,7 @@ defmodule Mix.Tasks.Factorio.Adapter do
         with true <- is_binary(input) and byte_size(input) <= 64_000,
              {:ok, request} <- JSON.decode(input),
              {port, ""} <- Integer.parse(System.get_env("FACTORIO_RCON_PORT", "27015")) do
-          FactorioControl.Eyg.Adapter.execute(request, %{
+          Effectorio.Eyg.Adapter.execute(request, %{
             host: System.get_env("FACTORIO_RCON_HOST", "localhost"),
             port: port,
             password: System.get_env("FACTORIO_RCON_PASSWORD", ""),

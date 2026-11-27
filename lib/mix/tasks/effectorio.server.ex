@@ -1,15 +1,15 @@
-defmodule Mix.Tasks.Factorio.Server do
+defmodule Mix.Tasks.Effectorio.Server do
   use Mix.Task
   @shortdoc "Run the local Factorio server (q + Enter quits; r + Enter restarts)"
 
   def run([]) do
     Mix.Task.run("app.start")
-    {:ok, server} = FactorioControl.Server.start_link()
+    {:ok, server} = Effectorio.Server.start_link()
     # SIGTERM performs the same orderly shutdown as Server.stop/1 from IEx.
     System.trap_signal(:sigterm, fn -> safe_stop(server) end)
     System.at_exit(fn _ -> safe_stop(server) end)
 
-    case FactorioControl.ServerConsole.run(server) do
+    case Effectorio.ServerConsole.run(server) do
       :ok ->
         :ok
 
@@ -23,10 +23,10 @@ defmodule Mix.Tasks.Factorio.Server do
     end
   end
 
-  def run(_), do: Mix.raise("Usage: mix factorio.server")
+  def run(_), do: Mix.raise("Usage: mix effectorio.server")
 
   defp safe_stop(server) do
-    if Process.alive?(server), do: FactorioControl.Server.stop(server)
+    if Process.alive?(server), do: Effectorio.Server.stop(server)
   catch
     :exit, _ -> :ok
   end

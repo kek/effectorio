@@ -1,5 +1,5 @@
 -- Isolated Lua 5.4 contract tests; no engine, server, or expansion effects.
-package.path = 'mods/factorio-control/?.lua;' .. package.path
+package.path = 'mods/effectorio/?.lua;' .. package.path
 package.loaded.expansion = {register = function() end}
 
 defines = {
@@ -13,12 +13,13 @@ defines = {
 local tick, request, init
 script = {active_mods = {base = '2.1.24'},
   on_init = function(fn) init = fn end,
+  on_configuration_changed = function(_) end,
   on_event = function(event, fn) assert(event == defines.events.on_tick); tick = fn end}
 remote = {add_interface = function(name, interface)
   assert(name == 'bot'); request = interface.request
 end}
 storage, prototypes, game = {}, {item = {}, entity = {}}, {tick = 0}
-dofile('mods/factorio-control/control.lua')
+dofile('mods/effectorio/control.lua')
 init()
 
 local function eq(actual, expected, message)

@@ -788,6 +788,16 @@ require("expansion").register(methods, {
 })
 
 script.on_init(function() state() end)
+script.on_configuration_changed(function()
+  local migrated = storage._migrated
+  local previous = migrated and (migrated["dark-factorio"] or migrated["factorio-control"])
+  if not previous then return end
+  storage.bot = previous.bot
+  storage.bots = previous.bots
+  migrated["dark-factorio"] = nil
+  migrated["factorio-control"] = nil
+  registry()
+end)
 script.on_event(defines.events.on_tick, function()
   local names = {}
   for name in pairs(registry()) do names[#names + 1] = name end

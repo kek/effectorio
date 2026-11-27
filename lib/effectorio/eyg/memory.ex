@@ -1,4 +1,4 @@
-defmodule FactorioControl.Eyg.Memory do
+defmodule Effectorio.Eyg.Memory do
   @moduledoc "Bounded, append-only gameplay notes in an operator-selected world directory."
   @effects ~w(ReadNotes SaveCheckpoint ProposeLesson)
   def effects, do: @effects

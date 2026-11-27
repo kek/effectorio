@@ -1,0 +1,9 @@
+{
+  "name": "effectorio-native-tests",
+  "version": "0.1.0",
+  "title": "Effectorio offline native tests",
+  "author": "Effectorio contributors",
+  "factorio_version": "2.1",
+  "dependencies": ["base = 2.1.25", "quality >= 2.1.25", "effectorio = 0.3.0"],
+  "description": "Private test prototypes and offline scenarios, isolated from the ordinary server mod directory."
+}

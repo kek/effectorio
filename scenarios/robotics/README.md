@@ -21,7 +21,7 @@ A tree-mining attempt near (47.438,-46.875) failed with `target_lost`; no wood w
 From a configured checkout and running server:
 
 ```sh
-mix factorio.eyg --bot robotics --effects InspectTechnology,InspectMachine scenarios/robotics/inspect.eyg
+mix effectorio.eyg --bot robotics --effects InspectTechnology,InspectMachine scenarios/robotics/inspect.eyg
 ```
 
 Coordinates above are ordinary tiles; EYG inputs use half tiles. This check does not move, craft, transfer or select research. It assumes the actor remains within the inspection range.

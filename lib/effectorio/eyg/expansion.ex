@@ -1,4 +1,4 @@
-defmodule FactorioControl.Eyg.Expansion do
+defmodule Effectorio.Eyg.Expansion do
   @moduledoc "Bounded infrastructure, research and terrain effects; no administrator operations."
   defp scalar(kind), do: %{"kind" => kind}
   defp record(fields), do: %{"kind" => "record", "fields" => Map.new(fields)}

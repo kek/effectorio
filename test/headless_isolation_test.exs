@@ -1,6 +1,6 @@
-defmodule FactorioControl.HeadlessIsolationTest do
+defmodule Effectorio.HeadlessIsolationTest do
   use ExUnit.Case, async: true
-  alias FactorioControl.{Eyg, TestHeadless}
+  alias Effectorio.{Eyg, TestHeadless}
 
   test "preparation uses exclusive copied mods and offline-only arguments" do
     project =
@@ -16,20 +16,20 @@ defmodule FactorioControl.HeadlessIsolationTest do
           Path.dirname(binary),
           Path.join(project, "distribution/data/quality"),
           Path.join(project, "distribution/data/recycler"),
-          Path.join(project, "mods/factorio-control"),
+          Path.join(project, "mods/effectorio"),
           Path.join(
             project,
-            "test/fixtures/headless/factorio-control-native-tests/scenarios/integration"
+            "test/fixtures/headless/effectorio-native-tests/scenarios/integration"
           )
         ] do
       File.mkdir_p!(dir)
     end
 
     File.write!(binary, "not executed by preparation")
-    File.write!(Path.join(project, "mods/factorio-control/control.lua"), "production source")
+    File.write!(Path.join(project, "mods/effectorio/control.lua"), "production source")
 
     File.write!(
-      Path.join(project, "test/fixtures/headless/factorio-control-native-tests/info.json"),
+      Path.join(project, "test/fixtures/headless/effectorio-native-tests/info.json"),
       "{}"
     )
 
@@ -55,19 +55,19 @@ defmodule FactorioControl.HeadlessIsolationTest do
     config = File.read!(Path.join(a.directory, "config.ini"))
     assert config =~ "write-data=#{a.directory}\n"
 
-    assert a.source_sha256["factorio-control/control.lua"] ==
+    assert a.source_sha256["effectorio/control.lua"] ==
              Base.encode16(:crypto.hash(:sha256, "production source"), case: :lower)
 
-    copied = Path.join(a.directory, "mods/factorio-control/control.lua")
+    copied = Path.join(a.directory, "mods/effectorio/control.lua")
     assert File.lstat!(copied).type == :regular
     File.write!(copied, "modified test copy")
 
-    assert File.read!(Path.join(project, "mods/factorio-control/control.lua")) ==
+    assert File.read!(Path.join(project, "mods/effectorio/control.lua")) ==
              "production source"
 
     TestHeadless.collect(a)
 
-    assert File.read!(Path.join(a.artifacts, "mods/factorio-control/control.lua")) ==
+    assert File.read!(Path.join(a.artifacts, "mods/effectorio/control.lua")) ==
              "modified test copy"
 
     mod_list = TestHeadless.read_json!(Path.join(a.directory, "mods/mod-list.json"))

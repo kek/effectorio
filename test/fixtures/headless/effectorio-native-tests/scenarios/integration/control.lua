@@ -1,6 +1,6 @@
 -- Isolated engine tests, never installed by scripts/server. No fixture runs in
 -- ordinary saves: this requires Factorio's offline --test-scenario test argument.
-assert(script.test_arg == 'factorio-control-native-tests/v1', 'Use the isolated headless test runner')
+assert(script.test_arg == 'effectorio-native-tests/v1', 'Use the isolated headless test runner')
 assert(script.active_mods.base == '2.1.25', 'These tests require Factorio 2.1.25')
 
 local actor, chest, source, carried, assembler2, assembler3
@@ -91,7 +91,7 @@ local function test(name, body)
   current = name
   body()
   completed[#completed + 1] = name
-  log('FACTORIO_CONTROL_NATIVE_PASS ' .. name)
+  log('EFFECTORIO_NATIVE_PASS ' .. name)
 end
 
 local function setup()
@@ -572,10 +572,10 @@ local function begin_fractional_mining()
 end
 local function finish_suite(passed, error_message)
   storage.native_tests_finished = true
-  local result = {suite = 'factorio-control-native-tests/v1', passed = passed,
+  local result = {suite = 'effectorio-native-tests/v1', passed = passed,
     completed = completed, current = current, error = passed and '' or tostring(error_message)}
   helpers.write_file('native-results.json', helpers.table_to_json(result), false)
-  log('FACTORIO_CONTROL_NATIVE_RESULT ' .. helpers.table_to_json(result))
+  log('EFFECTORIO_NATIVE_RESULT ' .. helpers.table_to_json(result))
   script.finish_test(passed)
 end
 script.on_event(defines.events.on_tick, function()

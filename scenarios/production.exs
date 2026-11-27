@@ -1,6 +1,6 @@
 # An opt-in integration check on the POC world. Uses the existing iron line at
 # (29,-42)/(29,-40), mines real coal, then refuels it. It creates no items.
-alias FactorioControl.{Bot, Rcon}
+alias Effectorio.{Bot, Rcon}
 
 defmodule ProductionCheck do
   def call(c, method, args \\ %{}) do

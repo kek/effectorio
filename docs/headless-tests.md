@@ -23,7 +23,7 @@ all writable paths point into scratch space. Quality/recycler are enabled, while
 Space Age and elevated rails are disabled. Base 2.1.25 and the fixture scenario's
 explicit test argument are checked before fixture creation.
 
-It invokes only `--test-scenario factorio-control-native-tests/integration`, not
+It invokes only `--test-scenario effectorio-native-tests/integration`, not
 `--start-server`, `--test-save`, `--start-server-load-latest` or `scripts/server`.
 No network listener, RCON connection, save path, live password, `.envrc` loading or
 playing-world fixture is involved. The fixture mod has test-only data prototypes but no ordinary-save control
@@ -31,7 +31,7 @@ script, and is never linked by the normal server launcher. Its seeded items,
 recipe unlocks and machine states exist only inside this fresh offline test.
 These are trusted test fixtures, not gameplay effects or an OS security boundary.
 
-`FactorioControl.Server` owns the one-shot process through an Elixir Port.
+`Effectorio.Server` owns the one-shot process through an Elixir Port.
 `await_exit` waits for the actual OS exit status, including immediate failures;
 a timeout retains ownership. The normal stop path is used on failures, with no
 forced kill, automatic retry, restart, or deletion of uncertain state. The engine

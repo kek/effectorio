@@ -1,6 +1,6 @@
-defmodule FactorioControl.InspectionTest do
+defmodule Effectorio.InspectionTest do
   use ExUnit.Case, async: true
-  alias FactorioControl.Eyg
+  alias Effectorio.Eyg
 
   defp ok(data), do: {:ok, %{"ok" => true, "tick" => 900, "data" => data}}
   defp stack(name, count), do: %{"name" => name, "count" => count, "quality" => "normal"}

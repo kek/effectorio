@@ -1,6 +1,6 @@
-defmodule FactorioControl.CraftingTest do
+defmodule Effectorio.CraftingTest do
   use ExUnit.Case, async: true
-  alias FactorioControl.Eyg
+  alias Effectorio.Eyg
 
   defp ok(data), do: {:ok, %{"ok" => true, "tick" => 100, "data" => data}}
 

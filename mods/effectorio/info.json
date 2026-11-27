@@ -1,0 +1,10 @@
+{
+  "name": "effectorio",
+  "version": "0.3.0",
+  "title": "Effectorio",
+  "author": "Effectorio contributors",
+  "factorio_version": "2.1",
+  "dependencies": ["base >= 2.1.24", "! factorio-control", "! dark-factorio"],
+  "migrates_from": ["factorio-control", "dark-factorio"],
+  "description": "Bounded, inventory-backed named characters with independent actions, factory infrastructure, research and defense controls."
+}

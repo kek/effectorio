@@ -15,7 +15,7 @@ With the RCON environment configured, run this read-only check from near the
 factory (the final bot position was approximately `(29,-30.5)`):
 
 ```sh
-mix factorio.eyg --effects InspectMachine,InspectBot scenarios/lighting/inspect.eyg
+mix effectorio.eyg --effects InspectMachine,InspectBot scenarios/lighting/inspect.eyg
 ```
 
 Historical construction programs and exclusive traces are retained under ignored

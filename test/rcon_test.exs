@@ -1,6 +1,6 @@
-defmodule FactorioControl.RconTest do
+defmodule Effectorio.RconTest do
   use ExUnit.Case, async: true
-  alias FactorioControl.{Bot, Rcon}
+  alias Effectorio.{Bot, Rcon}
 
   defp packet(id, type, body) do
     <<byte_size(body) + 10::little-signed-32, id::little-signed-32, type::little-signed-32,
@@ -46,7 +46,7 @@ defmodule FactorioControl.RconTest do
   end
 
   defp marker(command) do
-    [marker] = Regex.run(~r/__FACTORIO_CONTROL_[0-9A-F]+__/, command)
+    [marker] = Regex.run(~r/__EFFECTORIO_[0-9A-F]+__/, command)
     marker
   end
 
@@ -86,7 +86,7 @@ defmodule FactorioControl.RconTest do
         assert {2, 2, first} = receive_packet(socket)
         assert {3, 2, second} = receive_packet(socket)
         assert first == second
-        assert first =~ ~r/\A\/sc rcon\.print\('__FACTORIO_CONTROL_[0-9A-F]{32}__'\)\z/
+        assert first =~ ~r/\A\/sc rcon\.print\('__EFFECTORIO_[0-9A-F]{32}__'\)\z/
         :ok = :gen_tcp.send(socket, packet(3, 0, marker(second)))
       end)
 

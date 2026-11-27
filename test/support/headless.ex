@@ -1,7 +1,7 @@
-defmodule FactorioControl.TestHeadless do
+defmodule Effectorio.TestHeadless do
   @moduledoc false
-  @scenario "factorio-control-native-tests/integration"
-  @token "factorio-control-native-tests/v1"
+  @scenario "effectorio-native-tests/integration"
+  @token "effectorio-native-tests/v1"
 
   # Preparation has no process/network effects. Everything writable is created in
   # a new exclusive directory; neither the playing save nor installed mods are used.
@@ -24,15 +24,15 @@ defmodule FactorioControl.TestHeadless do
     # Factorio copies temporary scenario scripts with restrictive permissions.
     # Use OS-local scratch space, not a shared/FUSE project filesystem; retain
     # source snapshots in the project after the owned process has exited.
-    directory = Path.join(System.tmp_dir!(), "factorio-control-native-" <> id)
+    directory = Path.join(System.tmp_dir!(), "effectorio-native-" <> id)
     File.mkdir!(directory)
     mods = Path.join(directory, "mods")
     File.mkdir!(mods)
-    File.cp_r!(Path.join(project, "mods/factorio-control"), Path.join(mods, "factorio-control"))
+    File.cp_r!(Path.join(project, "mods/effectorio"), Path.join(mods, "effectorio"))
 
     File.cp_r!(
-      Path.join(project, "test/fixtures/headless/factorio-control-native-tests"),
-      Path.join(mods, "factorio-control-native-tests")
+      Path.join(project, "test/fixtures/headless/effectorio-native-tests"),
+      Path.join(mods, "effectorio-native-tests")
     )
 
     mod_list =
@@ -42,8 +42,8 @@ defmodule FactorioControl.TestHeadless do
             {"quality", true},
             {"space-age", false},
             {"elevated-rails", false},
-            {"factorio-control", true},
-            {"factorio-control-native-tests", true}
+            {"effectorio", true},
+            {"effectorio-native-tests", true}
           ],
           do: %{name: name, enabled: enabled}
 

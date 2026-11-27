@@ -1,6 +1,6 @@
-defmodule FactorioControl.Eyg.AdapterTest do
+defmodule Effectorio.Eyg.AdapterTest do
   use ExUnit.Case, async: true
-  alias FactorioControl.{Eyg, Eyg.Adapter}
+  alias Effectorio.{Eyg, Eyg.Adapter}
 
   setup do
     root = Path.join(System.tmp_dir!(), "adapter-test-#{System.unique_integer([:positive])}")

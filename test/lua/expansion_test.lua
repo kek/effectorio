@@ -64,7 +64,7 @@ local function reset()
   force.recipes.gear = {name = 'gear', enabled = true, has_category = function(cat) return cat == 'crafting' end,
     ingredients = {{name = 'iron-plate', type = 'item', amount = 2}}, products = {{name = 'gear', type = 'item', amount = 1}}}
 end
-require('mods.factorio-control.expansion').register(methods, {
+require('mods.effectorio.expansion').register(methods, {
   check = check, integer = integer, position = position, distance = distance,
   character = function() return c end, idle = function() check(not busy, 'busy', 'busy') end,
   contents = function(i) return i and i.get_contents() or {} end, status_names = {[1] = 'working'}})

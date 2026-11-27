@@ -1,4 +1,4 @@
-defmodule FactorioControl.FactoryLayoutTest do
+defmodule Effectorio.FactoryLayoutTest do
   use ExUnit.Case, async: true
   @layout Path.expand("../scenarios/expansion/layout.json", __DIR__)
   defp layout, do: JSON.decode!(File.read!(@layout))

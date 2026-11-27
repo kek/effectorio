@@ -1,4 +1,4 @@
-defmodule FactorioControl.Eyg.Combat do
+defmodule Effectorio.Eyg.Combat do
   @moduledoc "Bounded threat observation and real character weapon bursts; tactics remain in EYG."
   defp scalar(k), do: %{"kind" => k}
   defp record(f), do: %{"kind" => "record", "fields" => Map.new(f)}

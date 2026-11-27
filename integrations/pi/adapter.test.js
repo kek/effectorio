@@ -51,7 +51,7 @@ test("fixed non-shell argv; source goes only to JSON stdin", async () => {
   const result = await runProgram(source, {cwd: "/project", env: {}, spawnProcess: fakeSpawn({success: true, error: "", recovery_required: false}, seen)});
   assert.equal(result.success, true);
   assert.equal(seen[0].exe, "mix");
-  assert.deepEqual(seen[0].args, ["factorio.adapter"]);
+  assert.deepEqual(seen[0].args, ["effectorio.adapter"]);
   assert.equal(seen[0].opts.shell, false);
   assert.deepEqual(seen[0].request, {program: source});
 });

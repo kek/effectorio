@@ -1,4 +1,4 @@
-defmodule FactorioControl.Rcon do
+defmodule Effectorio.Rcon do
   @moduledoc """
   Serialized, authenticated Source RCON connection. Lua replies are terminated by
   a unique in-band marker, including replies split over multiple packets.
@@ -19,7 +19,7 @@ defmodule FactorioControl.Rcon do
   def start(opts), do: GenServer.start(__MODULE__, opts)
   def close(client), do: GenServer.stop(client)
 
-  @doc "Run administrator Lua; gameplay callers should use FactorioControl.Bot.call/4."
+  @doc "Run administrator Lua; gameplay callers should use Effectorio.Bot.call/4."
   def lua(client, source, timeout \\ 5_000) when is_binary(source) and timeout > 0 do
     GenServer.call(client, {:lua, source, timeout}, :infinity)
   end
@@ -28,7 +28,7 @@ defmodule FactorioControl.Rcon do
   def confirm_lua_console(opts, timeout \\ 5_000) when timeout > 0 do
     with {:ok, socket} <- connect(opts, timeout) do
       try do
-        marker = "__FACTORIO_CONTROL_" <> Base.encode16(:crypto.strong_rand_bytes(16)) <> "__"
+        marker = "__EFFECTORIO_" <> Base.encode16(:crypto.strong_rand_bytes(16)) <> "__"
         command = "/sc rcon.print('" <> marker <> "')"
         deadline = deadline(timeout)
 
@@ -93,7 +93,7 @@ defmodule FactorioControl.Rcon do
 
   def handle_call({:lua, source, timeout}, _from, state) do
     id = rem(state.id, 2_147_483_646) + 1
-    marker = "__FACTORIO_CONTROL_" <> Base.encode16(:crypto.strong_rand_bytes(16)) <> "__"
+    marker = "__EFFECTORIO_" <> Base.encode16(:crypto.strong_rand_bytes(16)) <> "__"
     # pcall ensures even a Lua error produces a completion marker. The remote
     # interface returns structured errors; this catches missing mods/API errors.
     command =

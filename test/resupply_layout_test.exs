@@ -1,4 +1,4 @@
-defmodule FactorioControl.ResupplyLayoutTest do
+defmodule Effectorio.ResupplyLayoutTest do
   use ExUnit.Case, async: true
   @base Path.expand("../scenarios/expansion/layout.json", __DIR__)
   @path Path.expand("../scenarios/resupply/layout.json", __DIR__)

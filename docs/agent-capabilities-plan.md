@@ -21,7 +21,7 @@ the world is observable, and success is measurable (for example, plates grow).
 
 ## What already exists
 
-- **Effect grants.** `mix factorio.eyg --effects A,B,...` selects effects before
+- **Effect grants.** `mix effectorio.eyg --effects A,B,...` selects effects before
   evaluation. A program that uses any other effect fails the type check and never
   runs, so nothing reaches the game.
 - **29 typed effects:** 12 read-only observations, 5 long-running actions
@@ -35,7 +35,7 @@ the world is observable, and success is measurable (for example, plates grow).
 - **Safety rules:** confirmed receipts, no automatic retries, one best-effort
   `stop` for an unconfirmed action, and an exclusive trace per run.
 - **Program inputs:** `Eyg.Evaluator` accepts an `inputs` map bound as `input`,
-  but `mix factorio.eyg` does not expose it yet.
+  but `mix effectorio.eyg` does not expose it yet.
 
 ## The gap: effect grants are too coarse
 
@@ -57,7 +57,7 @@ only which effects are allowed.
 
 ### 1. Named capability profiles
 
-Add `--profile NAME` to `mix factorio.eyg`. A profile is an effect grant plus a
+Add `--profile NAME` to `mix effectorio.eyg`. A profile is an effect grant plus a
 set of per-call policies (step 2), defined in Elixir alongside the contracts.
 `--effects` remains and can only narrow a profile, never widen it. The trace's
 start event records the profile and the resolved effects.
@@ -126,7 +126,7 @@ Rules:
 - A failed run with an unconfirmed outcome pauses the bot and flags it for a
   person; it is never retried automatically.
 - Ordinary program errors are recorded; repeated errors pause the bot.
-- Add `--input FILE` to `mix factorio.eyg` so the same mechanism works by hand.
+- Add `--input FILE` to `mix effectorio.eyg` so the same mechanism works by hand.
 
 Each run stays short, bounded and auditable. Long-lived runs would need durable
 continuations, which are out of scope for now.

@@ -47,7 +47,7 @@ export function runProgram(program, { cwd, env = process.env, signal, spawnProce
     };
 
     try {
-      child = spawnProcess("mix", ["factorio.adapter"], {cwd, env, shell: false, stdio: ["pipe", "pipe", "pipe"]});
+      child = spawnProcess("mix", ["effectorio.adapter"], {cwd, env, shell: false, stdio: ["pipe", "pipe", "pipe"]});
     } catch {
       finish(rejected("Adapter could not start; no program effects dispatched"));
       return;

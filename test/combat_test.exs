@@ -1,6 +1,6 @@
-defmodule FactorioControl.CombatTest do
+defmodule Effectorio.CombatTest do
   use ExUnit.Case, async: true
-  alias FactorioControl.Eyg
+  alias Effectorio.Eyg
   defp ok(data), do: {:ok, %{"ok" => true, "tick" => 42, "data" => data}}
 
   test "combat arguments and grants fail closed" do

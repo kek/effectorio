@@ -1,6 +1,6 @@
-defmodule FactorioControl.BotTest do
+defmodule Effectorio.BotTest do
   use ExUnit.Case, async: true
-  alias FactorioControl.{Bot, Eyg}
+  alias Effectorio.{Bot, Eyg}
 
   defmodule FakeRcon do
     use GenServer

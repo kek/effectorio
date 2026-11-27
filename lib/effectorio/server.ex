@@ -1,4 +1,4 @@
-defmodule FactorioControl.Server do
+defmodule Effectorio.Server do
   @moduledoc """
   Owns the headless server through an Elixir Port. The default executable is
   scripts/server, which execs Factorio without an intermediate shell process.

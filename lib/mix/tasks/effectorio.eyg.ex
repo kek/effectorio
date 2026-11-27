@@ -1,7 +1,7 @@
-defmodule Mix.Tasks.Factorio.Eyg do
+defmodule Mix.Tasks.Effectorio.Eyg do
   use Mix.Task
   @shortdoc "Run a typed EYG program against the existing Factorio bot"
-  alias FactorioControl.{Bot, Eyg, Rcon}
+  alias Effectorio.{Bot, Eyg, Rcon}
 
   def run(args) do
     Mix.Task.run("app.start")
@@ -29,7 +29,7 @@ defmodule Mix.Tasks.Factorio.Eyg do
 
         _ ->
           Mix.raise(
-            "Usage: mix factorio.eyg [--bot NAME] [--effects Inspect,WalkTo,...] [--trace PATH] FILE.eyg"
+            "Usage: mix effectorio.eyg [--bot NAME] [--effects Inspect,WalkTo,...] [--trace PATH] FILE.eyg"
           )
       end
 

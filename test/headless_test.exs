@@ -1,6 +1,6 @@
-defmodule FactorioControl.HeadlessTest do
+defmodule Effectorio.HeadlessTest do
   use ExUnit.Case, async: false
-  alias FactorioControl.{Eyg, Server, TestHeadless}
+  alias Effectorio.{Eyg, Server, TestHeadless}
   @moduletag :headless
   @moduletag timeout: 180_000
   @cases ~w(transport-tiers-qualities-and-modded-prototypes transport-invalid-targets-and-bounds quality-agnostic-entity-and-machine-inspection inspection-privacy-ambiguity-and-range corpse-inspection-privacy-and-proximity exact-quality-and-legacy no-quality-substitution rare-partial-capacity partial-ammunition blueprint-metadata equipped-armor character-equipment-native-transfers damaged-stack logistic-container-inventories machine-module-transfers inventory-permission-guards dry-fluid-capable-assembler-tiers nonempty-input-output-and-modules native-progress-and-recipe-locks fluid-residue-is-preserved unsupported-and-locked-recipes fractional-tree-mining native-character-combat)
@@ -38,10 +38,10 @@ defmodule FactorioControl.HeadlessTest do
       result =
         TestHeadless.read_json!(Path.join(run.artifacts, "script-output/native-results.json"))
 
-      assert result["suite"] == "factorio-control-native-tests/v1"
+      assert result["suite"] == "effectorio-native-tests/v1"
       assert result["passed"], inspect(result)
       assert result["completed"] == @cases
-      assert status.output =~ "FACTORIO_CONTROL_NATIVE_RESULT"
+      assert status.output =~ "EFFECTORIO_NATIVE_RESULT"
 
       receipts =
         TestHeadless.read_jsonl!(Path.join(run.artifacts, "script-output/native-effects.jsonl"))

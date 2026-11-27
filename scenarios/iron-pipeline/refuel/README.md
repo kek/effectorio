@@ -45,9 +45,9 @@ preserved in the ignored `tmp/refuel/` directory.
 With the RCON environment configured:
 
 ```sh
-mix factorio.eyg --effects InspectBot,InspectEntity scenarios/iron-pipeline/inspect.eyg
-mix factorio.eyg --effects InspectEntity,Wait scenarios/iron-pipeline/refuel/commission.eyg
-mix factorio.eyg --effects InspectEntity,Wait scenarios/iron-pipeline/refuel/verify.eyg
+mix effectorio.eyg --effects InspectBot,InspectEntity scenarios/iron-pipeline/inspect.eyg
+mix effectorio.eyg --effects InspectEntity,Wait scenarios/iron-pipeline/refuel/commission.eyg
+mix effectorio.eyg --effects InspectEntity,Wait scenarios/iron-pipeline/refuel/verify.eyg
 ```
 
 `commission.eyg` observes fuel in both coal drills and all twelve iron-lane

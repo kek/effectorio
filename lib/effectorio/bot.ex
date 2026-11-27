@@ -1,6 +1,6 @@
-defmodule FactorioControl.Bot do
+defmodule Effectorio.Bot do
   @moduledoc "JSON adapter to the mod's constrained bot interface."
-  alias FactorioControl.Rcon
+  alias Effectorio.Rcon
 
   @methods ~w(inspect_combat attack inspect_equipment equip spawn inspect inspect_entity inspect_simulation inspect_recipe walk_to mine craft stop action build rotate transfer transfer_quality inspect_area inspect_water inspect_technology inspect_machine inspect_transport research set_recipe connect_power mine_object hand_craft set_chest_limit build_underground)
 

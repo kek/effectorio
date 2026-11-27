@@ -1,6 +1,6 @@
-defmodule FactorioControl.LiveTest do
+defmodule Effectorio.LiveTest do
   use ExUnit.Case, async: false
-  alias FactorioControl.{Bot, Rcon}
+  alias Effectorio.{Bot, Rcon}
   @moduletag :live
 
   defp connect do

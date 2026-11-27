@@ -1,6 +1,6 @@
-defmodule FactorioControl.ItemTypesTest do
+defmodule Effectorio.ItemTypesTest do
   use ExUnit.Case, async: true
-  alias FactorioControl.Eyg
+  alias Effectorio.Eyg
 
   defp args(item) do
     %{

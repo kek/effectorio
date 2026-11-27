@@ -1,6 +1,6 @@
-defmodule FactorioControl.SetRecipeTest do
+defmodule Effectorio.SetRecipeTest do
   use ExUnit.Case, async: true
-  alias FactorioControl.Eyg
+  alias Effectorio.Eyg
 
   defp args(name) do
     %{

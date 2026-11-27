@@ -1,4 +1,4 @@
-defmodule FactorioControl.Eyg.Evaluator do
+defmodule Effectorio.Eyg.Evaluator do
   @moduledoc """
   Evaluates EYG programs inside this VM with host-owned effect contracts.
 

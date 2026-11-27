@@ -1,6 +1,6 @@
-defmodule FactorioControl.Eyg do
+defmodule Effectorio.Eyg do
   @moduledoc "Typed EYG gameplay effects backed by the existing Bot API."
-  alias FactorioControl.{Bot, Eyg.Evaluator}
+  alias Effectorio.{Bot, Eyg.Evaluator}
 
   defp scalar(kind), do: %{"kind" => kind}
   defp record(fields), do: %{"kind" => "record", "fields" => Map.new(fields)}
@@ -179,15 +179,15 @@ defmodule FactorioControl.Eyg do
       "Wait" => contract(record(ticks: int), receipt),
       "Stop" => contract(record([]), receipt)
     }
-    |> Map.merge(FactorioControl.Eyg.Expansion.contracts())
-    |> Map.merge(FactorioControl.Eyg.Equipment.contracts())
-    |> Map.merge(FactorioControl.Eyg.Combat.contracts())
-    |> Map.merge(FactorioControl.Eyg.Memory.contracts())
+    |> Map.merge(Effectorio.Eyg.Expansion.contracts())
+    |> Map.merge(Effectorio.Eyg.Equipment.contracts())
+    |> Map.merge(Effectorio.Eyg.Combat.contracts())
+    |> Map.merge(Effectorio.Eyg.Memory.contracts())
   end
 
   # Irreversible console acknowledgement is never included in implicit grants.
   def default_effects,
-    do: Map.keys(contracts()) -- ["ConfirmLuaConsole" | FactorioControl.Eyg.Memory.effects()]
+    do: Map.keys(contracts()) -- ["ConfirmLuaConsole" | Effectorio.Eyg.Memory.effects()]
 
   def run(client, code, opts \\ []) do
     bot = Bot.validate_name!(Keyword.get(opts, :bot, "default"))
@@ -265,14 +265,14 @@ defmodule FactorioControl.Eyg do
             not Map.has_key?(context, effect) ->
               {:fatal, :unapproved_effect}
 
-            effect in FactorioControl.Eyg.Memory.effects() ->
-              FactorioControl.Eyg.Memory.handle(effect, argument, Keyword.get(opts, :memory_root))
+            effect in Effectorio.Eyg.Memory.effects() ->
+              Effectorio.Eyg.Memory.handle(effect, argument, Keyword.get(opts, :memory_root))
 
             effect in ["InspectCombat", "Attack"] ->
-              FactorioControl.Eyg.Combat.handle(effect, argument, call, await)
+              Effectorio.Eyg.Combat.handle(effect, argument, call, await)
 
             effect in ["InspectEquipment", "Equip"] ->
-              FactorioControl.Eyg.Equipment.handle(effect, argument, call)
+              Effectorio.Eyg.Equipment.handle(effect, argument, call)
 
             true ->
               handle(effect, argument, call, await)
@@ -686,7 +686,7 @@ defmodule FactorioControl.Eyg do
   end
 
   def handle(effect, args, call, await) do
-    case FactorioControl.Eyg.Expansion.handle(effect, args, call, await) do
+    case Effectorio.Eyg.Expansion.handle(effect, args, call, await) do
       :unsupported -> {:error, "invalid effect arguments"}
       other -> other
     end

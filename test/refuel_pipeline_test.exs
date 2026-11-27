@@ -1,6 +1,6 @@
-defmodule FactorioControl.RefuelPipelineTest do
+defmodule Effectorio.RefuelPipelineTest do
   use ExUnit.Case, async: true
-  alias FactorioControl.Eyg
+  alias Effectorio.Eyg
 
   @root Path.expand("../scenarios/iron-pipeline/refuel", __DIR__)
   defp ok(data), do: {:ok, %{"ok" => true, "tick" => 100, "data" => data}}

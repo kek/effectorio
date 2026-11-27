@@ -1,7 +1,7 @@
-defmodule FactorioControl.ServerConsoleTest do
+defmodule Effectorio.ServerConsoleTest do
   use ExUnit.Case, async: true
   import ExUnit.CaptureIO
-  alias FactorioControl.{Server, ServerConsole}
+  alias Effectorio.{Server, ServerConsole}
 
   @standard """
   printf 'Starting RCON interface\n'

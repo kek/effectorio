@@ -1,6 +1,6 @@
-defmodule FactorioControl.ServerConsole do
-  @moduledoc "Line-buffered save/quit and save/restart console for mix factorio.server."
-  alias FactorioControl.Server
+defmodule Effectorio.ServerConsole do
+  @moduledoc "Line-buffered save/quit and save/restart console for mix effectorio.server."
+  alias Effectorio.Server
 
   @help "Type q then Enter to save and quit; r then Enter to save and restart."
 

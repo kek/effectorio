@@ -1,6 +1,6 @@
-defmodule FactorioControl.EvaluatorTest do
+defmodule Effectorio.EvaluatorTest do
   use ExUnit.Case, async: true
-  alias FactorioControl.{Eyg, Eyg.Evaluator}
+  alias Effectorio.{Eyg, Eyg.Evaluator}
 
   @count %{"ReadCount" => %{argument: %{kind: "record", fields: %{}}, result: %{kind: "integer"}}}
   @read_count "match perform ReadCount({}) { Ok(n) -> {n} Error(_) -> {99} }"

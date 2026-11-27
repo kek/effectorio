@@ -17,7 +17,7 @@ local surface = {
   end
 }
 local c = {position={x=0,y=0},surface=surface}
-require('mods.factorio-control.expansion').register(methods,{
+require('mods.effectorio.expansion').register(methods,{
   check=check,integer=integer,
   position=function(p)
     check(type(p)=='table','invalid_argument','position')

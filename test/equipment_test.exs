@@ -1,6 +1,6 @@
-defmodule FactorioControl.EquipmentTest do
+defmodule Effectorio.EquipmentTest do
   use ExUnit.Case, async: true
-  alias FactorioControl.Eyg
+  alias Effectorio.Eyg
 
   test "equipment is explicitly available in gameplay adapter" do
     for effect <- ["Equip", "InspectEquipment"] do

@@ -1,6 +1,6 @@
-defmodule FactorioControl.TransferQualityTest do
+defmodule Effectorio.TransferQualityTest do
   use ExUnit.Case, async: true
-  alias FactorioControl.Eyg
+  alias Effectorio.Eyg
 
   defp args do
     %{
