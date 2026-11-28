@@ -1,16 +1,16 @@
 # Effectorio design
 
-This is the maintained design reference. The current implementation targets **Factorio 2.1.25**, validated in the isolated native engine suite; the live proof of concept used 2.1.24. Earlier plans targeted 2.0; compatibility with 2.0 is not claimed. The host requires Elixir 1.18+ and OTP 27+ and has no external dependencies.
+The current implementation targets **Factorio 2.1.25**, validated in the isolated native engine suite. The live proof of concept used 2.1.24. The host requires Elixir 1.18+ and OTP 27+, and its EYG dependencies build with Gleam. See the [local setup guide](docs/running-effectorio.md#run-locally).
 
 ## Goal and architecture
 
-Control a character on a headless server with a small observable loop: inspect the world, act, inspect the result. Ultimately an LLM, initially Claude, should write EYG programs using the same bot capabilities.
+Control a character on a headless server by inspecting the world, acting, and checking the result. People and agents write EYG programs against the same typed gameplay effects.
 
 ```text
-LLM-generated EYG program
+EYG program
           |
           v
-Shared JS evaluator ↔ Elixir host / effect handlers
+EYG interpreter and effect handlers in the Elixir host
           |
           | Source RCON over TCP; Lua calls and JSON responses
           v
@@ -24,7 +24,7 @@ The mod owns the character and actions spanning ticks. The Elixir host serialize
 
 ## Server and transport
 
-`Effectorio.Server` optionally owns the headless OS process through an Elixir `Port`; `mix effectorio.server` runs that owner and streams output. The Port launches `scripts/server`, which execs Factorio with the game save, mod, and `server-settings.json` as described in the README. The password must be supplied through `FACTORIO_RCON_PASSWORD`; the script never reads or commits credentials itself. The settings disable auto-pause so simulation continues without players. Game clients connect on `34197/UDP`; RCON uses `27015/TCP`. The protocol is unencrypted and belongs on localhost or a private network.
+`Effectorio.Server` optionally owns the headless OS process through an Elixir `Port`; `mix effectorio.server` runs that owner and streams output. The Port launches `scripts/server`, which execs Factorio with the game save, mod, and `server-settings.json` as described in the [local setup guide](docs/running-effectorio.md#run-locally). The password must be supplied through `FACTORIO_RCON_PASSWORD`; the script never reads or commits credentials itself. The settings disable auto-pause so simulation continues without players. Game clients connect on `34197/UDP`; RCON uses `27015/TCP`. The protocol is unencrypted and belongs on localhost or a private network.
 
 The server owner retains the latest 64 KiB of output, monitors the OS exit status, and exposes startup/readiness/status and stop operations. `/quit` on stdin requests a save and graceful shutdown; stop waits for the actual exit status. It does not rely on closing a Port to kill the OS child. SIGTERM or `q` plus Enter in the Mix task requests this shutdown. `r` plus Enter invokes `Server.restart/1`: the same owner waits for OS exit status zero before launching the same executable, arguments, working directory and credentials again. Quit/SIGTERM cancels pending restart intent; duplicate restart requests share one shutdown/relaunch. Restarted processes get fresh readiness/log state and retain subscribers. A shutdown timeout clears restart intent and leaves ownership and logs available for inspection, with no automatic restart. Nonzero exits and failed launches are reported rather than retried; retained credentials are redacted from diagnostic status. Forced VM/OS termination can bypass cleanup and requires external process supervision for a stronger lifecycle guarantee.
 
@@ -76,7 +76,7 @@ A host disconnect leaves the mod-owned bounded action running. `Bot.await` polls
 
 The local POC built a drill feeding a furnace directly at `(29,-42)` / `(29,-40)`. A first console-driven character used the starting equipment and mined fuel. The mod-owned character is separate and starts empty.
 
-The Elixir/mod production scenario subsequently walked to coal, mined 12 pieces, returned, refueled both machines and observed fresh plates (41 to 42 on the first run). The line remains in the test save. Protocol tests cover fragmentation, multiple replies, authentication rejection, invalid framing/IDs, deadlines, and no retries after a lost reply. Opt-in live tests exercise item conservation, failed and successful placement, transfers, cancellation, deadlines, and action queries from a new connection. See the README for commands and fixture assumptions.
+The Elixir/mod production scenario subsequently walked to coal, mined 12 pieces, returned, refueled both machines and observed fresh plates (41 to 42 on the first run). The line remains in the test save. Protocol tests cover fragmentation, multiple replies, authentication rejection, invalid framing/IDs, deadlines, and no retries after a lost reply. The [offline native engine suite](docs/headless-tests.md) covers the mod in a disposable world and documents the fixture assumptions.
 
 ## EYG effect boundary
 
