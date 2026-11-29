@@ -9,13 +9,14 @@ creation; the model does not call `write` first.
 
 ## Operator setup
 
-Prepare dependencies and run `mix compile` in the checkout **before** starting
-this mode. Compilation output is not adapter protocol output. Keep the playing
-server under its existing Elixir Port owner; this tool never starts a server.
+Install the project dependencies before launching Pi. The interactive launcher
+compiles the project before opening Pi. Keep the playing server under its
+existing Elixir Port owner.
 Supply the password through the operator environment, not a prompt or committed
 configuration. Set these in the environment of the **Pi process**:
 
-- `FACTORIO_EYG_PROJECT`: absolute checkout path on the machine running Pi.
+- `FACTORIO_EYG_PROJECT`: absolute checkout path, set by the launcher. Set it
+  yourself when invoking Pi directly.
 - `FACTORIO_RCON_PASSWORD`: existing server credential.
 - `FACTORIO_RCON_HOST`: defaults to `localhost`.
 - `FACTORIO_RCON_PORT`: defaults to `27015`.
@@ -33,14 +34,10 @@ use a different directory for a new/reset save. For example:
 export FACTORIO_EYG_MEMORY_ROOT="$HOME/.local/state/effectorio/world-name"
 ```
 
-From the checkout, start a separate gameplay session:
+From the checkout, start an interactive gameplay session.
 
 ```sh
-FACTORIO_EYG_PROJECT="$PWD" pi \
-  --no-extensions --no-mcp \
-  --tools factorio_eyg \
-  --skill ./skills/factorio \
-  -e ./integrations/pi/index.js
+./scripts/pi-gameplay
 ```
 
 Then explicitly load the gameplay instructions with your request:
@@ -54,9 +51,6 @@ skill discovery directories. Registration advertises the skill but does not
 inject its full instructions; `/skill:factorio` expands them into the conversation
 without granting a filesystem tool. Use the skill command when starting gameplay
 so the agent receives the workflow and completion criteria.
-
-The inline project path refers to the checkout in the shell launching Pi; the
-other operator environment variables above must still be set.
 
 The extension enables only `factorio_eyg` at session start and before each run.
 There is no model-callable mode switch. Exit to an ordinary development session

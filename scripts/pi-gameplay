@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+project_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$project_dir"
+export FACTORIO_EYG_PROJECT="$project_dir"
+
+case "$#:${1-}" in
+  0:) mix compile ;;
+  # The Elixir controller has already loaded the build. Keep stdout for RPC.
+  1:--rpc) set -- --mode rpc ;;
+  *) printf 'Usage: %s [--rpc]\n' "$0" >&2; exit 2 ;;
+esac
+
+exec pi "$@" --no-extensions --no-mcp --tools factorio_eyg \
+  --skill ./skills/factorio -e ./integrations/pi/index.js

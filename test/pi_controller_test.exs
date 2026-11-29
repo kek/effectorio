@@ -54,7 +54,7 @@ defmodule Effectorio.Pi.ControllerTest do
     gate = Path.join(dir, "settle")
 
     settle =
-      "while [ ! -f \"$FACTORIO_EYG_PROJECT/settle\" ]; do sleep 0.02; done\n" <>
+      "while [ ! -f settle ]; do sleep 0.02; done\n" <>
         event(%{type: "agent_settled", aborted: false})
 
     pid =
@@ -94,7 +94,7 @@ defmodule Effectorio.Pi.ControllerTest do
     gate = Path.join(dir, "settle")
 
     settle =
-      "while [ ! -f \"$FACTORIO_EYG_PROJECT/settle\" ]; do sleep 0.02; done\n" <>
+      "while [ ! -f settle ]; do sleep 0.02; done\n" <>
         event(%{type: "agent_settled", aborted: false})
 
     pid = start_controller(dir, [step("ROUND_COMPLETE\nVerified", settle)])
@@ -171,11 +171,10 @@ defmodule Effectorio.Pi.ControllerTest do
     File.write!(executable, """
     #!/bin/sh
     set -eu
-    [ "$*" = '--mode rpc --no-extensions --no-mcp --tools factorio_eyg --skill ./skills/factorio -e ./integrations/pi/index.js' ]
-    [ "$PWD" = "$FACTORIO_EYG_PROJECT" ]
+    [ "$*" = '--rpc' ]
     IFS= read -r request
     case "$request" in *get_state*) ;; *) exit 2;; esac
-    while [ ! -f "$FACTORIO_EYG_PROJECT/observe" ]; do sleep 0.02; done
+    while [ ! -f observe ]; do sleep 0.02; done
     #{handshake}
     index=0
     while IFS= read -r request; do

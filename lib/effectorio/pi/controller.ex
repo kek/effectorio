@@ -10,8 +10,6 @@ defmodule Effectorio.Pi.Controller do
 
   use GenServer, restart: :temporary
 
-  @pi_args ~w(--mode rpc --no-extensions --no-mcp --tools factorio_eyg
-              --skill ./skills/factorio -e ./integrations/pi/index.js)
   @line_size 65_536
   @max_record 32 * 1024 * 1024
   @default_objective """
@@ -57,7 +55,7 @@ defmodule Effectorio.Pi.Controller do
   @impl true
   def init(opts) do
     project = opts |> Keyword.get(:directory, File.cwd!()) |> Path.expand()
-    executable = Keyword.get_lazy(opts, :executable, fn -> System.find_executable("pi") end)
+    executable = Keyword.get(opts, :executable, Path.join(project, "scripts/pi-gameplay"))
     objective = opts |> Keyword.get(:objective, @default_objective) |> String.trim()
     rounds = Keyword.get(opts, :rounds, 0)
 
@@ -68,17 +66,13 @@ defmodule Effectorio.Pi.Controller do
       not is_integer(rounds) or rounds < 0 ->
         {:stop, :invalid_round_count}
 
-      is_nil(executable) ->
-        {:stop, :pi_not_found}
-
       true ->
         options = [
           :binary,
           :exit_status,
           {:line, @line_size},
-          {:args, Enum.map(@pi_args, &String.to_charlist/1)},
-          {:cd, String.to_charlist(project)},
-          {:env, [{~c"FACTORIO_EYG_PROJECT", String.to_charlist(project)}]}
+          {:args, [~c"--rpc"]},
+          {:cd, String.to_charlist(project)}
         ]
 
         port = Port.open({:spawn_executable, String.to_charlist(executable)}, options)
