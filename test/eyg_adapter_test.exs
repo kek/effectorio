@@ -402,6 +402,26 @@ defmodule Effectorio.Eyg.AdapterTest do
     assert trace =~ "result_too_large"
   end
 
+  test "returning a raw result requires recovery only after a mutation attempt", %{
+    config: config
+  } do
+    runner = fn code, _, opts ->
+      call = fn :stop, %{} -> {:ok, %{"ok" => true, "tick" => 42, "data" => %{}}} end
+      Eyg.run(nil, code, Keyword.put(opts, :call, call))
+    end
+
+    for {program, recovery} <- [
+          {~s|let schema = perform DescribeEffect({name:"Inspect"})\n{schema:schema}|, false},
+          {"let stopped = perform Stop({})\n{stopped:stopped}", true}
+        ] do
+      result = Adapter.execute(%{"program" => program}, config, runner)
+
+      refute result.success
+      assert result.error == "result is not JSON-compatible"
+      assert result.recovery_required == recovery
+    end
+  end
+
   test "oversized results still require recovery after an immediate mutation", %{config: config} do
     parent = self()
 

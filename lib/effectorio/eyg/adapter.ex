@@ -110,10 +110,7 @@ defmodule Effectorio.Eyg.Adapter do
             )
 
           {:ok, %{"ok" => false, "error" => error}, events} ->
-            # A sole evaluator rejection receipt proves no effect was requested.
-            # Retain uncertainty for errors after any host dispatch.
-            pre_dispatch = match?([%{"type" => "result", "ok" => false}], events)
-            response(false, error, nil, dir, not pre_dispatch)
+            response(false, error, nil, dir, mutation_attempted?(events))
 
           {:error, {:connection_failed, reason}, []} ->
             message =
@@ -139,7 +136,7 @@ defmodule Effectorio.Eyg.Adapter do
               "result_too_large: EYG output exceeded the result limit. Return fewer fields or split read-only observations.",
               nil,
               dir,
-              recovery_after_oversized_result?(events)
+              mutation_attempted?(events)
             )
 
           {:error, _, _} ->
@@ -172,7 +169,7 @@ defmodule Effectorio.Eyg.Adapter do
     end
   end
 
-  defp recovery_after_oversized_result?(events) do
+  defp mutation_attempted?(events) do
     Enum.any?(events, fn
       %{"type" => "effect-request", "effect" => effect} -> effect not in @read_only_effects
       %{type: type} when type in ["action_submission", "cleanup_stop"] -> true
