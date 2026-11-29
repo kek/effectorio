@@ -68,6 +68,40 @@ not delegate through Gondolin. Configure the checkout and endpoint for that
 actual machine; guest paths/endpoints are not host paths/endpoints. Do not load
 this alongside a general-purpose execution extension and assume sandbox routing.
 
+## Run the Elixir controller
+
+Use the controller in place of the interactive Pi command for the same bot.
+It launches Pi in RPC mode with the same EYG-only extension and skill. Keep
+your existing credential, endpoint, bot and memory environment settings. The
+controller supplies `FACTORIO_EYG_PROJECT` from the checkout directory.
+
+```sh
+mix compile && \
+  FACTORIO_EYG_ALLOW_RESPAWN=true \
+  FACTORIO_EYG_MEMORY_ROOT="$HOME/.local/state/effectorio/my-world" \
+  mix effectorio.factory --rounds 3
+```
+
+With `--rounds 0` (the default), the controller keeps starting rounds after
+successful completion. Use `--objective '…'` to replace the default target
+for the run. By default each round measures a fresh baseline, improves throughput
+or production capacity, and verifies defenses and ammunition supply. The
+controller waits for Pi to settle before sending any follow-up. Work can span
+several Pi prompts in the same round. Pi reports completion with EYG evidence
+or reports a concrete blocker. The terminal prints progress, reports, and EYG
+artifact directories. Press `q` then Enter to stop after the current prompt
+settles.
+
+For embedding in a LiveView application, put `Effectorio.Pi.Controller` under
+your application supervisor and give it a registered name. Start a single
+controller for each bot independently of LiveView connections. A connected
+LiveView can call `Effectorio.Pi.Controller.subscribe/1`, then handle
+`{:factory_controller, controller_pid, snapshot}` in `handle_info/2`. The first
+message contains the current snapshot. Later snapshots include the Pi session
+ID, round and prompt counts, tool purpose, artifact path, last report and
+stop reason. `status/1`, `pause/1`, `resume/1`, and `stop/1` are also available.
+Pause and stop take effect after the current Pi prompt settles.
+
 ## Compact tool display
 
 Each call should include a short `purpose`, such as "Inspect science inputs" or
