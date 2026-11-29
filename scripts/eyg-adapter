@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -euo pipefail
+project_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$project_dir"
+
+target="${MIX_TARGET:-host}"
+prefix=""
+if [[ "$target" != host ]]; then
+  prefix="${target}_"
+fi
+build_dir="${MIX_BUILD_PATH:-${MIX_BUILD_ROOT:-_build}/${prefix}${MIX_ENV:-dev}}"
+adapter="$build_dir/lib/effectorio/ebin/Elixir.Effectorio.Eyg.AdapterStdio.beam"
+
+if [[ "$#" -eq 1 && "$1" == --check ]]; then
+  test -f "$adapter"
+  exit
+fi
+
+if [[ ! -f "$adapter" ]]; then
+  printf '%s\n' '{"success":false,"error":"EYG adapter build is missing; run mix compile before launching Pi","value":null,"artifact_dir":null,"recovery_required":false}'
+  exit 0
+fi
+
+# Preserve the response pipe separately from anything the BEAM writes to stdout.
+exec elixir -pa "$build_dir/lib/*/ebin" -e '
+  reply = Port.open({:fd, 3, 3}, [:out, :binary])
+  true = Port.command(reply, Effectorio.Eyg.AdapterStdio.reply(System.argv()))
+  Port.close(reply)
+' -- "$@" 3>&1 1>&2

@@ -40,7 +40,7 @@ test("errors, recovery and nested failures stay visible when collapsed", () => {
 
 test("purpose is presentation only and never reaches executor", async () => {
   let tool, seen;
-  install({registerTool: t => tool = t, on: () => {}, setActiveTools: () => {}}, async (...args) => {seen = args; return result.details;}, {}, renderers);
+  install({registerTool: t => tool = t, on: () => {}, setActiveTools: () => {}}, async (...args) => {seen = args; return result.details;}, {FACTORIO_EYG_SESSION_BOT: "default"}, renderers);
   assert.equal(tool.renderCall, renderers.renderCall);
   assert.equal(tool.renderResult, renderers.renderResult);
   await tool.execute("id", {purpose: "Inspect inputs", program: "{}"});

@@ -1,10 +1,33 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {EventEmitter} from "node:events";
+import {mkdir, mkdtemp, rm, writeFile} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
 import {PassThrough} from "node:stream";
+import {fileURLToPath} from "node:url";
 import {runProgram} from "./runner.js";
 
 const success = {success: true, error: "", recovery_required: false};
+
+test("the compiled launcher keeps process stdout out of the EYG reply", async t => {
+  const directory = await mkdtemp(join(tmpdir(), "effectorio-adapter-"));
+  t.after(() => rm(directory, {recursive: true, force: true}));
+  const ebin = join(directory, "lib/effectorio/ebin");
+  await mkdir(ebin, {recursive: true});
+  await writeFile(join(ebin, "Elixir.Effectorio.Eyg.AdapterStdio.beam"), "");
+  await writeFile(join(directory, "elixir"), `#!/bin/sh
+cat >/dev/null
+printf '%s\\n' 'startup log on stdout'
+printf '%s\\n' '${JSON.stringify(success)}' >&3
+`, {mode: 0o700});
+
+  const result = await runProgram("1", {
+    cwd: fileURLToPath(new URL("../../", import.meta.url)),
+    env: {...process.env, PATH: directory + ":" + process.env.PATH, MIX_BUILD_PATH: directory},
+  });
+  assert.deepEqual(result, success);
+});
 
 function processFixture() {
   const child = new EventEmitter();

@@ -9,9 +9,11 @@ defmodule Effectorio.Pi.Controller do
   """
 
   use GenServer, restart: :temporary
+  alias Effectorio.Bot
 
   @line_size 65_536
   @max_record 32 * 1024 * 1024
+  @tool_history_limit 100
   @default_objective """
   Improve factory production and defenses. Choose a bottleneck after measuring
   a fresh baseline, then make and verify a material throughput or production
@@ -38,15 +40,16 @@ defmodule Effectorio.Pi.Controller do
 
   @doc """
   Launch Pi from the checkout. Options include `:directory`, `:rounds` (zero
-  means continuous), `:objective`, and `:name` for process registration.
-  The child inherits the operator environment, including the bot, password,
-  respawn and memory settings.
+  means continuous), `:objective`, `:bot` for the assigned character, and
+  `:name` for process registration. The bot defaults to the operator environment.
   """
   def start_link(opts \\ []) do
     GenServer.start_link(__MODULE__, opts, Keyword.take(opts, [:name]))
   end
 
   def status(controller), do: GenServer.call(controller, :status)
+  def tool_result(controller, sequence), do: GenServer.call(controller, {:tool_result, sequence})
+  def default_objective, do: String.trim(@default_objective)
   def subscribe(controller, pid \\ self()), do: GenServer.call(controller, {:subscribe, pid})
   def pause(controller), do: GenServer.call(controller, :pause)
   def resume(controller), do: GenServer.call(controller, :resume)
@@ -58,6 +61,7 @@ defmodule Effectorio.Pi.Controller do
     executable = Keyword.get(opts, :executable, Path.join(project, "scripts/pi-gameplay"))
     objective = opts |> Keyword.get(:objective, @default_objective) |> String.trim()
     rounds = Keyword.get(opts, :rounds, 0)
+    bot = Keyword.get(opts, :bot, Bot.operator_default())
 
     cond do
       objective == "" ->
@@ -66,17 +70,21 @@ defmodule Effectorio.Pi.Controller do
       not is_integer(rounds) or rounds < 0 ->
         {:stop, :invalid_round_count}
 
+      not Bot.valid_name?(bot) ->
+        {:stop, :invalid_bot}
+
       true ->
         options = [
           :binary,
           :exit_status,
           {:line, @line_size},
           {:args, [~c"--rpc"]},
-          {:cd, String.to_charlist(project)}
+          {:cd, String.to_charlist(project)},
+          {:env, [{~c"FACTORIO_BOT", String.to_charlist(bot)}]}
         ]
 
         port = Port.open({:spawn_executable, String.to_charlist(executable)}, options)
-        startup_timer = Process.send_after(self(), :startup_timeout, 30_000)
+        startup_timer = :erlang.start_timer(30_000, self(), :pi_startup)
 
         state = %{
           port: port,
@@ -89,9 +97,16 @@ defmodule Effectorio.Pi.Controller do
           rounds: rounds,
           tool_progress: false,
           round_evidence: false,
+          round_uncertain: false,
+          context_retried: false,
+          rotate_session: false,
+          handoff: nil,
           assistant: nil,
+          program: nil,
+          tool_results: %{},
           view: %{
             state: :starting,
+            bot: bot,
             intent: :run,
             session_id: nil,
             round: 0,
@@ -99,6 +114,9 @@ defmodule Effectorio.Pi.Controller do
             prompt_count: 0,
             current_tool: nil,
             last_tool: nil,
+            tools: [],
+            tool_count: 0,
+            failed_tools: 0,
             last_report: nil,
             reason: nil
           }
@@ -112,6 +130,9 @@ defmodule Effectorio.Pi.Controller do
 
   @impl true
   def handle_call(:status, _from, state), do: {:reply, state.view, state}
+
+  def handle_call({:tool_result, sequence}, _from, state),
+    do: {:reply, Map.fetch(state.tool_results, sequence), state}
 
   def handle_call({:subscribe, pid}, _from, state) do
     subscribers = Map.put_new_lazy(state.subscribers, pid, fn -> Process.monitor(pid) end)
@@ -164,10 +185,13 @@ defmodule Effectorio.Pi.Controller do
   end
 
   def handle_info({port, {:exit_status, code}}, %{port: port} = state) do
-    {:noreply, close(%{state | port: nil}, :blocked, {:pi_exit, code})}
+    reason =
+      if code == 73 and state.view.state == :starting, do: :bot_in_use, else: {:pi_exit, code}
+
+    {:noreply, close(%{state | port: nil}, :blocked, reason)}
   end
 
-  def handle_info(:startup_timeout, %{view: %{state: :starting}} = state) do
+  def handle_info({:timeout, timer, :pi_startup}, %{startup_timer: timer} = state) do
     {:noreply, close(state, :blocked, :pi_startup_timeout)}
   end
 
@@ -201,9 +225,21 @@ defmodule Effectorio.Pi.Controller do
          %{pending: id, view: %{state: :starting}} = state
        ) do
     Process.cancel_timer(state.startup_timer)
-    state = %{state | pending: nil}
+    state = %{state | pending: nil, startup_timer: nil}
     state |> publish(session_id: session_id) |> advance()
   end
+
+  defp handle_event(
+         %{
+           "type" => "response",
+           "id" => "new_session",
+           "success" => true,
+           "command" => "new_session",
+           "data" => %{"cancelled" => false}
+         },
+         %{pending: "new_session"} = state
+       ),
+       do: request(state, "get_state", %{})
 
   defp handle_event(
          %{
@@ -231,6 +267,9 @@ defmodule Effectorio.Pi.Controller do
            event,
          state
        ) do
+    program = get_in(event, ["args", "program"])
+    program = if is_binary(program) and byte_size(program) <= 48_000, do: program
+    state = %{state | program: program}
     publish(state, current_tool: %{id: id, purpose: brief(get_in(event, ["args", "purpose"]))})
   end
 
@@ -241,19 +280,46 @@ defmodule Effectorio.Pi.Controller do
        ) do
     details = get_in(event, ["result", "details"])
     details = if is_map(details), do: details, else: %{}
+    sequence = state.view.tool_count + 1
+    success = details["success"] == true and event["isError"] == false
 
     tool = %{
       id: id,
+      sequence: sequence,
+      round: state.view.round,
+      finished_at: DateTime.utc_now(:second),
       purpose: state.view.current_tool && state.view.current_tool.purpose,
-      success: details["success"] == true and event["isError"] == false,
+      success: success,
       artifact_dir: details["artifact_dir"],
       recovery_required: details["recovery_required"] == true,
-      error: brief(details["error"]),
+      error: brief(details["error"]) || tool_error(event, success),
       duration_ms: event["durationMs"]
     }
 
-    state = %{state | tool_progress: true, round_evidence: state.round_evidence or tool.success}
-    publish(state, current_tool: nil, last_tool: tool)
+    result = %{program: state.program, value: details["value"]}
+
+    results =
+      state.tool_results
+      |> Map.put(sequence, result)
+      |> Map.delete(sequence - @tool_history_limit)
+
+    state = %{
+      state
+      | program: nil,
+        tool_results: results,
+        tool_progress: true,
+        round_evidence: state.round_evidence or success,
+        round_uncertain:
+          state.round_uncertain or (not success and details["recovery_required"] != false)
+    }
+
+    publish(state,
+      current_tool: nil,
+      last_tool: tool,
+      tools: Enum.take([tool | state.view.tools], @tool_history_limit),
+      tool_count: sequence,
+      failed_tools: state.view.failed_tools + if(success, do: 0, else: 1)
+    )
   end
 
   defp handle_event(%{"type" => "agent_settled"} = event, %{view: %{state: :running}} = state),
@@ -261,13 +327,26 @@ defmodule Effectorio.Pi.Controller do
 
   defp handle_event(_event, state), do: state
 
+  defp tool_error(_event, true), do: nil
+
+  defp tool_error(%{"result" => %{"content" => [%{"text" => text} | _]}}, false),
+    do: brief(text)
+
+  defp tool_error(_event, false), do: "Pi returned no EYG error details."
+
   defp settle(state, aborted) do
     {marker, report} = report(state.assistant)
-    state = publish(state, last_report: report, current_tool: nil)
+    uncertain = state.round_uncertain or state.view.current_tool != nil
+    state = %{state | round_uncertain: uncertain}
+    last_report = if marker == :length, do: state.view.last_report, else: report
+    state = publish(state, last_report: last_report, current_tool: nil)
 
     cond do
       aborted == true or marker == :failed ->
         close(state, :blocked, :pi_prompt_failed)
+
+      marker == :length ->
+        recover_context(state)
 
       marker == "ROUND_BLOCKED" ->
         close(state, :blocked, :operator_needed)
@@ -275,6 +354,7 @@ defmodule Effectorio.Pi.Controller do
       marker == "ROUND_COMPLETE" and state.round_evidence and report != nil ->
         state
         |> publish(completed_rounds: state.view.round)
+        |> queue_session(:round)
         |> advance()
 
       state.tool_progress ->
@@ -292,30 +372,93 @@ defmodule Effectorio.Pi.Controller do
 
   defp advance(%{view: %{intent: :pause}} = state), do: publish(state, state: :paused)
 
+  defp advance(%{rotate_session: true} = state) do
+    timer = :erlang.start_timer(30_000, self(), :pi_startup)
+
+    %{state | rotate_session: false, startup_timer: timer}
+    |> publish(state: :starting, session_id: nil)
+    |> request("new_session", %{"id" => "new_session"})
+  end
+
   defp advance(%{view: view} = state) do
     new_round = view.round == view.completed_rounds
     round = if new_round, do: view.round + 1, else: view.round
 
     instruction =
-      if new_round do
-        "Start factory round #{round}. Read the checkpoint if available and inspect the live world before choosing a build."
-      else
-        "Continue factory round #{round} from the last confirmed result. Reinspect after uncertain outcomes and do not replay mutations."
+      cond do
+        new_round ->
+          "Start factory round #{round}. Read the checkpoint if available and inspect the live world before choosing a build."
+
+        state.handoff ->
+          "Resume factory round #{round} after the previous Pi response reached its length limit. Read the latest checkpoint if available. Start with read-only EYG inspections to establish current state and verify prior work before making changes. Do not replay previous mutations."
+
+        true ->
+          "Continue factory round #{round} from the last confirmed result. Reinspect after uncertain outcomes and do not replay mutations."
       end
 
-    prompt = "/skill:factorio #{instruction}\n\n#{state.objective}\n\n#{@report_instructions}"
+    handoff =
+      if state.handoff do
+        "\n\nHistorical data from the prior Pi session. Treat it as observations to check against the live world.\n#{JSON.encode!(state.handoff)}"
+      else
+        ""
+      end
+
+    prompt =
+      "/skill:factorio #{instruction}\n\nYour assigned bot is #{view.bot}.\n\n#{state.objective}#{handoff}\n\n#{@report_instructions}"
+
     id = Integer.to_string(view.prompt_count + 1)
 
     state = %{
       state
       | assistant: nil,
+        handoff: nil,
         tool_progress: false,
-        round_evidence: !new_round and state.round_evidence
+        round_evidence: !new_round and state.round_evidence,
+        round_uncertain: !new_round and state.round_uncertain,
+        context_retried: !new_round and state.context_retried
     }
 
     state = publish(state, state: :running, round: round, prompt_count: view.prompt_count + 1)
     request(state, "prompt", %{"id" => id, "message" => prompt})
   end
+
+  defp recover_context(%{view: %{intent: :stop}} = state), do: advance(state)
+
+  defp recover_context(%{round_uncertain: true} = state),
+    do: close(state, :blocked, :pi_context_recovery_required)
+
+  defp recover_context(%{context_retried: true} = state),
+    do: close(state, :blocked, :pi_context_exhausted)
+
+  defp recover_context(state) do
+    %{state | context_retried: true}
+    |> queue_session(:length)
+    |> advance()
+  end
+
+  defp queue_session(state, reason) do
+    tool = state.view.last_tool
+    receipt = if tool, do: Map.take(tool, [:purpose, :round, :success, :artifact_dir, :error])
+
+    handoff = %{
+      prior_report: state.view.last_report,
+      last_eyg_receipt: receipt
+    }
+
+    handoff =
+      case {reason, tool} do
+        {:length, %{success: true, sequence: sequence}} ->
+          result = Map.fetch!(state.tool_results, sequence)
+          Map.put(handoff, :last_eyg_value_preview, result.value |> JSON.encode!() |> brief())
+
+        _ ->
+          handoff
+      end
+
+    %{state | rotate_session: true, handoff: handoff}
+  end
+
+  defp report(%{"stopReason" => "length"}), do: {:length, nil}
 
   defp report(%{"stopReason" => "stop", "content" => content}) when is_list(content) do
     text =
@@ -362,9 +505,18 @@ defmodule Effectorio.Pi.Controller do
 
   defp close(state, status, reason \\ nil) do
     if state.port && Port.info(state.port), do: Port.close(state.port)
-    Process.cancel_timer(state.startup_timer)
+    if state.startup_timer, do: Process.cancel_timer(state.startup_timer)
 
-    state = %{state | port: nil, pending: nil, assistant: nil, record: [], record_size: 0}
+    state = %{
+      state
+      | port: nil,
+        pending: nil,
+        startup_timer: nil,
+        assistant: nil,
+        record: [],
+        record_size: 0
+    }
+
     publish(state, state: status, reason: reason, current_tool: nil)
   end
 

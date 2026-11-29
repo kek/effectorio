@@ -201,12 +201,14 @@ defmodule Effectorio.Eyg.AdapterTest do
 
       if name == "inspectBot" and fail_backend do
         assert result.value["success"] == false
+        assert result.value["bot_id"] == ""
         assert result.value["inventory"] == []
         assert result.value["error"] != ""
       else
         assert result.success, inspect(result)
         assert result.value["success"] == true
         assert result.value["error"] == ""
+        if name == "inspectBot", do: assert(result.value["bot_id"] == config.bot)
       end
     end
   end

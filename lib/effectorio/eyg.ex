@@ -53,6 +53,7 @@ defmodule Effectorio.Eyg do
             tick: int,
             bot:
               record(
+                id: text,
                 x_milli: int,
                 y_milli: int,
                 health_milli: int,
@@ -268,6 +269,9 @@ defmodule Effectorio.Eyg do
             effect in Effectorio.Eyg.Memory.effects() ->
               Effectorio.Eyg.Memory.handle(effect, argument, Keyword.get(opts, :memory_root))
 
+            effect == "InspectBot" ->
+              inspect_bot(call, bot)
+
             effect in ["InspectCombat", "Attack"] ->
               Effectorio.Eyg.Combat.handle(effect, argument, call, await)
 
@@ -394,30 +398,7 @@ defmodule Effectorio.Eyg do
     end
   end
 
-  def handle("InspectBot", args, call, _) when args == %{} do
-    with {:ok, response} <- invoke(call, :inspect, %{"radius" => 0}) do
-      data = response["data"]
-
-      active =
-        case data["active_action"] do
-          nil -> []
-          action -> [action_summary(action)]
-        end
-
-      {:ok,
-       %{
-         "tick" => response["tick"],
-         "bot" => %{
-           "x_milli" => milli(data["position"]["x"]),
-           "y_milli" => milli(data["position"]["y"]),
-           "health_milli" => milli(data["health"]),
-           "surface" => data["surface"],
-           "inventory" => stacks(data["inventory"]),
-           "active_actions" => active
-         }
-       }}
-    end
-  end
+  def handle("InspectBot", args, call, _) when args == %{}, do: inspect_bot(call, "default")
 
   def handle("InspectEntity", %{"name" => name, "position" => pos}, call, _) do
     with :ok <- item(name),
@@ -689,6 +670,32 @@ defmodule Effectorio.Eyg do
     case Effectorio.Eyg.Expansion.handle(effect, args, call, await) do
       :unsupported -> {:error, "invalid effect arguments"}
       other -> other
+    end
+  end
+
+  defp inspect_bot(call, bot) do
+    with {:ok, response} <- invoke(call, :inspect, %{"radius" => 0}) do
+      data = response["data"]
+
+      active =
+        case data["active_action"] do
+          nil -> []
+          action -> [action_summary(action)]
+        end
+
+      {:ok,
+       %{
+         "tick" => response["tick"],
+         "bot" => %{
+           "id" => bot,
+           "x_milli" => milli(data["position"]["x"]),
+           "y_milli" => milli(data["position"]["y"]),
+           "health_milli" => milli(data["health"]),
+           "surface" => data["surface"],
+           "inventory" => stacks(data["inventory"]),
+           "active_actions" => active
+         }
+       }}
     end
   end
 

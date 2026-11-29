@@ -45,6 +45,72 @@ defmodule Effectorio.BotTest do
     end
   end
 
+  test "concurrent EYG bot assignments keep positions, action IDs, and inventories scoped" do
+    client =
+      client(fn %{"bot" => bot, "method" => method, "args" => args} ->
+        case method do
+          "walk_to" ->
+            Process.put({:position, bot}, args["position"])
+            ok(%{"id" => 1})
+
+          "action" ->
+            assert args == %{"id" => 1}
+            assert Process.get({:position, bot})
+            ok(%{"id" => 1, "status" => "completed"})
+
+          "inspect" ->
+            item = if bot == "miner", do: "iron-ore", else: "transport-belt"
+
+            ok(%{
+              "position" => Process.get({:position, bot}),
+              "health" => 250,
+              "surface" => "nauvis",
+              "inventory" => [%{"name" => item, "count" => 2, "quality" => "normal"}]
+            })
+        end
+      end)
+
+    results =
+      [{"miner", 8}, {"bus", 42}]
+      |> Task.async_stream(fn {bot, x} ->
+        program = """
+        match perform WalkTo({position:{x2:#{x},y2:0},timeout_ticks:30}) {
+          Ok(r) -> {match perform InspectBot({}) {
+            Ok(s) -> {{bot_id:s.bot.id,x_milli:s.bot.x_milli,inventory:s.bot.inventory,action_id:r.action_id}}
+            Error(_) -> {{bot_id:"",x_milli:0,inventory:[],action_id:0}}
+          }}
+          Error(_) -> {{bot_id:"",x_milli:0,inventory:[],action_id:0}}
+        }
+        """
+
+        Eyg.run(client, program, bot: bot, effects: ["WalkTo", "InspectBot"])
+      end)
+      |> Enum.to_list()
+
+    assert [
+             {:ok,
+              {:ok,
+               %{
+                 "value" => %{
+                   "bot_id" => "miner",
+                   "x_milli" => 4_000,
+                   "inventory" => [%{"name" => "iron-ore", "count" => 2}],
+                   "action_id" => 1
+                 }
+               }, _}},
+             {:ok,
+              {:ok,
+               %{
+                 "value" => %{
+                   "bot_id" => "bus",
+                   "x_milli" => 21_000,
+                   "inventory" => [%{"name" => "transport-belt", "count" => 2}],
+                   "action_id" => 1
+                 }
+               }, _}}
+           ] = results
+  end
+
   test "TransferQuality routes its dedicated method and exact quality to the selected bot" do
     owner = self()
 

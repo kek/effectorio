@@ -55,6 +55,8 @@ programs and handles credentials, effect permissions, and traces.
   grew into iron production, steam power, and armed defenses.
 - [Factorio gameplay skill](skills/factorio/SKILL.md) covers the agent workflow,
   effect discovery, and recovery after an uncertain action.
+- [Controller dashboard](integrations/pi/README.md#browser-dashboard) starts a
+  Pi run and shows EYG results, errors, programs, and traces as calls complete.
 - [Design](DESIGN.md#eyg-effect-boundary) describes how the evaluator, host, and
   mod exchange typed requests and results.
 - [Running Effectorio](docs/running-effectorio.md) covers installation, server

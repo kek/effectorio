@@ -150,8 +150,9 @@ unavailability and continue with in-conversation checkpoints.
    relevant machines, available resources, and recipes. Check game version, tick
    advancement, resource/list truncation, and whether another action is active.
    Existing save-specific scenario coordinates are leads, not fresh observations.
-5. Use one controller per named bot. Select a stable `--bot NAME` for every run
-   and recovery; omission addresses `default`, the original save's actor. Up to
+5. Use the operator-assigned named bot. `InspectBot` reports its ID in `s.bot.id`.
+   Preserve that assignment for recovery. The operator can choose `--bot NAME`
+   in the CLI or a bot ID in the dashboard. The original save's actor is `default`. Up to
    eight named characters can work concurrently with separate inventory/actions,
    but research, machines and resources remain shared. Coordinate shared work and
    all server restarts. New names require explicit empty `SpawnBot`; inspections

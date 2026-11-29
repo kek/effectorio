@@ -5,11 +5,52 @@ cd "$project_dir"
 export FACTORIO_EYG_PROJECT="$project_dir"
 
 case "$#:${1-}" in
-  0:) mix compile ;;
+  0:) interactive=true ;;
   # The Elixir controller has already loaded the build. Keep stdout for RPC.
-  1:--rpc) set -- --mode rpc ;;
+  1:--rpc) interactive=false; set -- --mode rpc ;;
   *) printf 'Usage: %s [--rpc]\n' "$0" >&2; exit 2 ;;
 esac
+
+export FACTORIO_BOT="${FACTORIO_BOT-default}"
+if [[ ! "$FACTORIO_BOT" =~ ^[a-z][a-z0-9_-]{0,31}$ ]]; then
+  printf '%s\n' 'Bot ID must start with a lowercase letter and contain up to 32 lowercase letters, digits, underscores, or hyphens.' >&2
+  exit 2
+fi
+
+# Resolve as IPv4, like the adapter's default TCP connection. Keep a stable
+# lock root across terminals, checkouts and user services on this machine.
+host="${FACTORIO_RCON_HOST:-localhost}"
+address="$(getent ahostsv4 "$host" | awk 'NR == 1 { print $1 }')" || address=""
+host="${address:-${host,,}}"
+[[ "$host" != localhost ]] || host=127.0.0.1
+port="${FACTORIO_RCON_PORT:-27015}"
+if [[ ! "$port" =~ ^[0-9]{1,5}$ ]] || (( 10#$port < 1 || 10#$port > 65535 )); then
+  printf '%s\n' 'Expected a Factorio RCON port between 1 and 65535.' >&2
+  exit 2
+fi
+runtime="/run/user/$UID"
+[[ -d "$runtime" && -O "$runtime" ]] || runtime=/tmp
+leases="$runtime/effectorio-bot-leases-$UID"
+mkdir -p -m 700 -- "$leases"
+if [[ -L "$leases" || ! -O "$leases" ]]; then
+  printf '%s\n' 'The Effectorio bot lease directory must be owned by the operator.' >&2
+  exit 2
+fi
+key="$(printf '%s\n' "$host" "$((10#$port))" "$FACTORIO_BOT" | sha256sum)"
+exec 9>>"$leases/${key%% *}.lock"
+if flock -n -E 73 9; then
+  export FACTORIO_EYG_SESSION_BOT="$FACTORIO_BOT"
+else
+  result=$?
+  if [[ "$result" -eq 73 ]]; then
+    printf 'Bot %s is already controlled by another gameplay session.\n' "$FACTORIO_BOT" >&2
+  fi
+  exit "$result"
+fi
+
+if "$interactive" && ! ./scripts/eyg-adapter --check; then
+  mix compile
+fi
 
 exec pi "$@" --no-extensions --no-mcp --tools factorio_eyg \
   --skill ./skills/factorio -e ./integrations/pi/index.js

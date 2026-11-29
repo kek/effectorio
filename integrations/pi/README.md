@@ -3,20 +3,21 @@
 The model calls **`factorio_eyg({purpose, program})`** directly (`purpose` is
 optional for compatibility with older calls). This opt-in extension
 exposes just that tool and blocks all other model tool calls, even if another
-setting enables them. The trusted implementation spawns a fixed `mix` argv with
-JSON stdin, never a shell or model-provided filenames/flags. It owns artifact
-creation; the model does not call `write` first.
+setting enables them. The trusted `scripts/eyg-adapter` launcher starts compiled
+Elixir code directly, with the program passed as JSON on stdin. It reserves a
+pipe for the JSON reply and keeps process diagnostics on stderr. The adapter
+owns artifact creation.
 
 ## Operator setup
 
 Install the project dependencies before launching Pi. The interactive launcher
-compiles the project before opening Pi. Keep the playing server under its
-existing Elixir Port owner.
+compiles on first use and reuses the build after that. Run `mix compile` after
+changing Elixir code. Keep the playing server under its existing Elixir Port
+owner.
 Supply the password through the operator environment, not a prompt or committed
 configuration. Set these in the environment of the **Pi process**:
 
-- `FACTORIO_EYG_PROJECT`: absolute checkout path, set by the launcher. Set it
-  yourself when invoking Pi directly.
+- `FACTORIO_EYG_PROJECT`: absolute checkout path, set by the launcher.
 - `FACTORIO_RCON_PASSWORD`: existing server credential.
 - `FACTORIO_RCON_HOST`: defaults to `localhost`.
 - `FACTORIO_RCON_PORT`: defaults to `27015`.
@@ -26,6 +27,12 @@ configuration. Set these in the environment of the **Pi process**:
 - `FACTORIO_EYG_ARTIFACT_ROOT`: defaults to `tmp/factorio-eyg` under the checkout.
   Use a trusted, private parent directory.
 
+The launcher claims the selected bot with `flock`. Interactive Pi, the CLI
+controller, and the dashboard share the lease under the same local account and
+RCON endpoint. A second session for that bot is refused until Pi exits. Use
+distinct IDs for concurrent work in one factory. Across different hosts or
+accounts, assign distinct bot IDs yourself. EYG calls reuse the compiled build.
+
 Optionally export `FACTORIO_EYG_MEMORY_ROOT` to a trusted private directory
 specific to the current world/save. Reuse it across sessions for that world only;
 use a different directory for a new/reset save. For example:
@@ -34,11 +41,20 @@ use a different directory for a new/reset save. For example:
 export FACTORIO_EYG_MEMORY_ROOT="$HOME/.local/state/effectorio/world-name"
 ```
 
+Named bots write notes under `bots/<id>` inside that root. The `default` bot
+continues to use the root directly.
+
 From the checkout, start an interactive gameplay session.
 
 ```sh
 ./scripts/pi-gameplay
 ```
+
+Set `FACTORIO_BOT=miner` to assign the interactive session to `miner`. The CLI
+controller also accepts `mix effectorio.factory --bot bus`, and the web form
+has a **Bot ID** field. A status check can read `s.bot.id` from `InspectBot`.
+When an assigned bot does not exist, create it explicitly with the typed
+`SpawnBot` effect and operator respawn opt-in. The bot starts with an empty inventory.
 
 Then explicitly load the gameplay instructions with your request:
 
@@ -82,9 +98,22 @@ for the run. By default each round measures a fresh baseline, improves throughpu
 or production capacity, and verifies defenses and ammunition supply. The
 controller waits for Pi to settle before sending any follow-up. Work can span
 several Pi prompts in the same round. Pi reports completion with EYG evidence
-or reports a concrete blocker. The terminal prints progress, reports, and EYG
+or reports a concrete blocker. Each verified round starts the next round in a
+fresh Pi conversation with the latest report and receipt reference. If Pi hits
+a length limit mid-round, the controller can continue that round once in a fresh
+conversation, beginning with read-only checks. Uncertain effects still require
+operator inspection before continuing. The terminal prints progress, reports, and EYG
 artifact directories. Press `q` then Enter to stop after the current prompt
 settles.
+
+### Browser dashboard
+
+With the same Pi and Factorio environment, run `mix effectorio.web` and open
+<http://127.0.0.1:4000>. Use `--port PORT` to choose another local port. Enter
+an objective, round count, and bot ID, then start the controller. The dashboard
+keeps one controller and tracks the most recent 100 EYG
+calls in that run. Select a call to see its returned value, program, and a
+preview of its trace. Closing the page leaves the controller running.
 
 For embedding in a LiveView application, put `Effectorio.Pi.Controller` under
 your application supervisor and give it a registered name. Start a single
@@ -267,7 +296,8 @@ This is a model capability boundary, **not an OS sandbox**. Pi, trusted
 extensions, user shell commands and operator configuration have process
 privileges. The isolated invocation above avoids other extensions' execution
 paths. It does not defend against a malicious operator or modified host code.
-There is no cross-session bot lease: run only one controller for the named bot.
+Coordinate assignments across operator accounts and machines. Local sessions
+launched through `scripts/pi-gameplay` reject duplicate leases.
 
 The upstream [overlay package](https://github.com/CrowdHailer/eyg-lang/tree/main/eyg_packages/overlay)
 provides policies for the upstream overlay CLI's effects. It is not wired to this

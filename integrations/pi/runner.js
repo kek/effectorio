@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { resolve as resolvePath } from "node:path";
 
 const SOURCE_LIMIT = 48_000;
 const REQUEST_LIMIT = 64_000;
@@ -47,7 +48,7 @@ export function runProgram(program, { cwd, env = process.env, signal, spawnProce
     };
 
     try {
-      child = spawnProcess("mix", ["effectorio.adapter"], {cwd, env, shell: false, stdio: ["pipe", "pipe", "pipe"]});
+      child = spawnProcess(resolvePath(cwd, "scripts/eyg-adapter"), [], {cwd, env, shell: false, stdio: ["pipe", "pipe", "pipe"]});
     } catch {
       finish(rejected("Adapter could not start; no program effects dispatched"));
       return;

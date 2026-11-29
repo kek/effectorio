@@ -23,7 +23,10 @@ defmodule Effectorio.MixProject do
     [
       {:eyg_parser, "0.5.2"},
       {:eyg_analysis, "3.0.1"},
-      {:eyg_interpreter, "9.0.0"}
+      {:eyg_interpreter, "9.0.0"},
+      {:phoenix, "~> 1.8.0"},
+      {:phoenix_live_view, "~> 1.1.0"},
+      {:bandit, "~> 1.8"}
     ]
   end
 

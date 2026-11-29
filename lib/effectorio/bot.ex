@@ -6,11 +6,15 @@ defmodule Effectorio.Bot do
 
   @doc "Validate a bot selector before any request is sent."
   def validate_name!(name) do
-    unless is_binary(name) and Regex.match?(~r/\A[a-z][a-z0-9_-]{0,31}\z/, name),
+    unless valid_name?(name),
       do: raise(ArgumentError, "bot must match ^[a-z][a-z0-9_-]{0,31}$")
 
     name
   end
+
+  def valid_name?(name), do: is_binary(name) and Regex.match?(~r/\A[a-z][a-z0-9_-]{0,31}\z/, name)
+
+  def operator_default, do: System.get_env("FACTORIO_BOT", "default")
 
   def call(client, method, args \\ %{}, opts \\ []) when is_map(args) do
     bot = validate_name!(Keyword.get(opts, :bot, "default"))

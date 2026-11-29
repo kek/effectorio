@@ -13,6 +13,7 @@ local surface, force, created = {name='nauvis',valid=true}, {}, 0
 local function character(x,y)
   local items = {}
   return {valid=true,position={x=x,y=y},surface=surface,force=force,health=250,
+    test_items=items,
     clear_selected_entity=function() end,
     get_main_inventory=function() return {get_contents=function() return items end} end}
 end
@@ -51,10 +52,14 @@ assert(not ok('lights','spawn',{position={x=30,y=40}}).existing)
 assert(created==2 and next(ok('mining','inspect').inventory)==nil)
 assert(ok('mining','spawn').existing and created==2)
 assert(storage.bots.mining.character~=storage.bots.lights.character)
+storage.bots.mining.character.test_items[1]={name='iron-ore',quality='normal',count=8}
+storage.bots.lights.character.test_items[1]={name='transport-belt',quality='normal',count=3}
 -- IDs are scoped to actors: both get ID 1, with different target/state.
 local a=ok('mining','walk_to',{position={x=11,y=20},timeout_ticks=30})
 local b=ok('lights','walk_to',{position={x=30,y=41},timeout_ticks=30})
 assert(a.id==1 and b.id==1)
+assert(ok('mining','inspect').inventory[1].name=='iron-ore')
+assert(ok('lights','inspect').inventory[1].name=='transport-belt')
 denied('busy','mining','walk_to',{position={x=12,y=20}})
 assert(ok(nil,'inspect').active_action==nil)
 game.tick=101; tick()

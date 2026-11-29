@@ -7,9 +7,9 @@ defmodule Mix.Tasks.Effectorio.Factory do
   @impl true
   def run(args) do
     opts =
-      case OptionParser.parse(args, strict: [rounds: :integer, objective: :string]) do
+      case OptionParser.parse(args, strict: [bot: :string, rounds: :integer, objective: :string]) do
         {opts, [], []} -> opts
-        _ -> Mix.raise("Usage: mix effectorio.factory [--rounds N] [--objective TEXT]")
+        _ -> Mix.raise("Usage: mix effectorio.factory [--bot ID] [--rounds N] [--objective TEXT]")
       end
 
     Mix.Task.run("app.start")
@@ -69,6 +69,8 @@ defmodule Mix.Tasks.Effectorio.Factory do
   end
 
   defp print_changes(view, previous) do
+    if view.bot != Map.get(previous, :bot), do: Mix.shell().info("Assigned bot #{view.bot}")
+
     if view.prompt_count > Map.get(previous, :prompt_count, 0) do
       Mix.shell().info("Round #{view.round}, Pi prompt #{view.prompt_count}")
     end

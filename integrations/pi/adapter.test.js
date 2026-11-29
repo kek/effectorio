@@ -45,13 +45,23 @@ test("respawn is advertised only with the exact operator opt-in", () => {
   }
 });
 
+test("an unassigned Pi extension cannot dispatch an EYG program", async () => {
+  let tool;
+  const env = {FACTORIO_BOT: "mine", FACTORIO_EYG_SESSION_BOT: "bus"};
+  install({registerTool: t => tool = t, on: () => {}}, () => assert.fail("unleased dispatch"), env);
+  const result = await tool.execute("id", {program: "perform InspectBot({})"});
+  assert.equal(result.details.success, false);
+  assert.equal(result.details.recovery_required, false);
+  assert.match(result.details.error, /scripts\/pi-gameplay/);
+});
+
 test("fixed non-shell argv; source goes only to JSON stdin", async () => {
   const seen = [];
   const source = '"; touch /tmp/nope; $(whoami)"';
   const result = await runProgram(source, {cwd: "/project", env: {}, spawnProcess: fakeSpawn({success: true, error: "", recovery_required: false}, seen)});
   assert.equal(result.success, true);
-  assert.equal(seen[0].exe, "mix");
-  assert.deepEqual(seen[0].args, ["effectorio.adapter"]);
+  assert.equal(seen[0].exe, "/project/scripts/eyg-adapter");
+  assert.deepEqual(seen[0].args, []);
   assert.equal(seen[0].opts.shell, false);
   assert.deepEqual(seen[0].request, {program: source});
 });
