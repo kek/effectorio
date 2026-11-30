@@ -108,9 +108,10 @@ settles.
 
 ### Browser dashboard
 
-With the same Pi and Factorio environment, run `mix effectorio.web` and open
-<http://127.0.0.1:4000>. Use `--port PORT` to choose another local port. Enter
-an objective, round count, and bot ID, then start the controller. The dashboard
+`mix effectorio.server` starts the dashboard at <http://127.0.0.1:4000> alongside
+Factorio. Use `--web-port PORT` to change its port. For a dashboard connected to
+an already running game server, use `mix effectorio.web [--port PORT]` instead.
+Enter an objective, round count, and bot ID, then start the controller. The dashboard
 keeps one controller and tracks the most recent 100 EYG
 calls in that run. Select a call to see its returned value, program, and a
 preview of its trace. Closing the page leaves the controller running.

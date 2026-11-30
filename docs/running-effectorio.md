@@ -67,6 +67,10 @@ players. If the mod was previously disabled, enable its ID, `effectorio`, in
 `factorio/mods/mod-list.json` before starting. Keep the game distribution, saves,
 and credentials local.
 
+The same command opens the controller dashboard at <http://127.0.0.1:4000>.
+Use `--web-port PORT` to choose a different local port. Open the dashboard and
+start a Pi controller there when you want it to play.
+
 RCON uses TCP port 27015 and is unencrypted. Keep it on localhost or a trusted
 private network. Factorio multiplayer uses UDP port 34197 by default.
 
@@ -101,8 +105,9 @@ endpoint. This unpublished mod needs a local installation on both sides.
 
 In the terminal running `mix effectorio.server`, type `q` then Enter to save
 and quit or `r` then Enter to save and restart. The same Elixir `Port` owner
-waits for a clean exit before starting the server again. SIGTERM sent to the
-Mix owner requests a graceful shutdown. Keep one server owner per save and
+waits for a clean exit before starting the server again. The dashboard stays
+online during `r` and closes when the combined launcher quits. SIGTERM sent to
+the Mix owner requests a graceful shutdown. Keep one server owner per save and
 confirm that it saved and exited before replacing it.
 
 A restart reloads Lua code from the linked mod. Changes to the Elixir launcher
