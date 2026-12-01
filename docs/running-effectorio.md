@@ -13,6 +13,30 @@ mix deps.get
 mix compile
 ```
 
+With Nix, `nix develop` provides Elixir, OTP, Gleam, and rebar3. It also keeps
+Mix and Hex state in `.nix-mix/` and `.nix-hex/` in the checkout, so run
+`mix local.hex --force` and the `mix_gleam` install once inside the shell. On
+x86_64 Linux, `nix build .#factorio-headless` builds the pinned server
+distribution.
+
+Factorio provides a headless server only for x86_64 Linux. Download it and
+unpack it at the checkout root to create `factorio/`.
+
+```sh
+curl -fL -o factorio-headless.tar.xz https://factorio.com/get-download/2.1.25/headless/linux64
+tar -xJf factorio-headless.tar.xz
+```
+
+On other hosts, such as Apple Silicon macOS, `scripts/server` runs that same
+distribution in a `linux/amd64` Docker container. It publishes RCON on
+`127.0.0.1:27015` and keeps stdin attached for `/quit`. Pull the base image once.
+Set `FACTORIO_DOCKER_IMAGE` to use a different image, or set `FACTORIO_DOCKER=1`
+to use the container on Linux too.
+
+```sh
+docker pull --platform linux/amd64 debian:bookworm-slim
+```
+
 Create a separate save if needed. The server launcher expects
 `factorio/saves/my-save.zip`.
 

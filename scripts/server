@@ -7,6 +7,26 @@ mkdir -p mods
 if [[ ! -e mods/effectorio ]]; then
   ln -s ../../mods/effectorio mods/effectorio
 fi
-exec ./bin/x64/factorio --start-server ./saves/my-save.zip \
-  --server-settings "$project_dir/server-settings.json" \
-  --rcon-port 27015 --rcon-password "$FACTORIO_RCON_PASSWORD"
+
+factorio_args=(--start-server ./saves/my-save.zip
+  --rcon-port 27015 --rcon-password "$FACTORIO_RCON_PASSWORD")
+
+# Factorio only ships a headless server for x86_64 Linux. Elsewhere (for
+# example macOS), run the same unpacked distribution in an amd64 container.
+# The checkout is mounted whole so the relative mod symlink still resolves, and
+# stdin stays attached so the Elixir Port owner's /quit reaches the game.
+if [[ "$(uname -s)" == Linux && "$(uname -m)" == x86_64 && -z "${FACTORIO_DOCKER:-}" ]]; then
+  exec ./bin/x64/factorio "${factorio_args[@]}" \
+    --server-settings "$project_dir/server-settings.json"
+fi
+
+exec docker run --rm -i --init=false \
+  --name "${FACTORIO_CONTAINER_NAME:-effectorio-factorio}" \
+  --platform linux/amd64 \
+  -p 127.0.0.1:27015:27015/tcp \
+  -p 34197:34197/udp \
+  -v "$project_dir:/effectorio" \
+  -w /effectorio/factorio \
+  "${FACTORIO_DOCKER_IMAGE:-debian:bookworm-slim}" \
+  ./bin/x64/factorio "${factorio_args[@]}" \
+  --server-settings /effectorio/server-settings.json

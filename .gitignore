@@ -9,3 +9,6 @@ tmp/
 /erl_crash.dump
 /.env
 /.envrc
+/.nix-mix/
+/.nix-hex/
+/result
