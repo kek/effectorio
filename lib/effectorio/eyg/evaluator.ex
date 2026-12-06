@@ -117,7 +117,7 @@ defmodule Effectorio.Eyg.Evaluator do
           {:done, analysis} ->
             case @infer.all_errors(analysis) do
               [] -> drive(owner, @expression.execute(ast, []))
-              _ -> failed(owner, "type check failed (invalid type or unapproved effects)")
+              errors -> failed(owner, type_errors(errors, source))
             end
         end
     end
@@ -138,6 +138,36 @@ defmodule Effectorio.Eyg.Evaluator do
   end
 
   defp failed(owner, message), do: send(owner, {self(), :failed, message})
+
+  @type_debug :eyg@analysis@type_@binding@debug
+
+  # Name each type error and quote the code it is about, so the program can be fixed.
+  defp type_errors(errors, source) do
+    shown =
+      errors
+      |> Enum.take(3)
+      |> Enum.map_join("; ", fn {span, reason} -> type_error(reason) <> at(span, source) end)
+
+    more = if length(errors) > 3, do: " (#{length(errors) - 3} more)", else: ""
+    "type check failed: " <> shown <> more
+  end
+
+  defp type_error(reason) do
+    @type_debug.render_reason(reason)
+  rescue
+    _ -> inspect(reason, limit: 10)
+  end
+
+  defp at({start, stop}, source) when is_integer(start) and stop > start do
+    case binary_part(source, start, min(stop, byte_size(source)) - start) do
+      code when byte_size(code) > 80 -> " at `" <> String.slice(code, 0, 77) <> "...`"
+      code -> " at `" <> code <> "`"
+    end
+  rescue
+    _ -> ""
+  end
+
+  defp at(_span, _source), do: ""
 
   defp describe(reason) do
     @debug.describe(reason)
@@ -281,7 +311,7 @@ defmodule Effectorio.Eyg.Evaluator do
       state = record(state, result)
       {:ok, result, Enum.reverse(state.trace)}
     else
-      failure(:result_too_large, state)
+      failure({:result_too_large, byte_size(JSON.encode!(body)), @result_limit}, state)
     end
   end
 

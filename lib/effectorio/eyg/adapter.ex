@@ -130,10 +130,12 @@ defmodule Effectorio.Eyg.Adapter do
 
             response(false, message <> "; no program effects dispatched", nil, dir, false)
 
-          {:error, :result_too_large, events} ->
+          {:error, {:result_too_large, bytes, limit}, events} ->
             response(
               false,
-              "result_too_large: EYG output exceeded the result limit. Return fewer fields or split read-only observations.",
+              "result_too_large: the returned value is #{bytes} bytes; the limit is #{limit}. " <>
+                "Return fewer fields or split read-only observations. Do not return raw " <>
+                "tiles/entities/resources lists: filter them with !list_fold or return counts.",
               nil,
               dir,
               mutation_attempted?(events)

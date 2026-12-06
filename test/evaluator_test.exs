@@ -112,6 +112,13 @@ defmodule Effectorio.EvaluatorTest do
     assert {:ok, %{"ok" => false, "error" => "type check failed" <> _}, _} =
              run(~s|perform Teleport({})|, @count, no_call)
 
+    assert {:ok,
+            %{"ok" => false, "error" => "type check failed: missing variable 'map' at `map`"}, _} =
+             run("let a = \"åäö\"\nmap(a)", @count, no_call)
+
+    assert {:ok, %{"ok" => false, "error" => "type check failed: missing row 'error'" <> _}, _} =
+             run(~s|match Ok(1) {Ok(s)->{{a:s}} Error(e)->{{error:e}}}|, @count, no_call)
+
     assert {:ok, %{"ok" => false, "error" => "imports/references denied"}, _} =
              run("@std:1", @count, no_call)
   end

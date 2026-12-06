@@ -399,6 +399,7 @@ defmodule Effectorio.Eyg.AdapterTest do
     refute result.recovery_required
     assert result.error =~ "result_too_large"
     assert result.error =~ "Return fewer fields or split read-only observations"
+    assert result.error =~ ~r/the returned value is 13\d\d\d bytes; the limit is 12000/
     trace = File.read!(Path.join(result.artifact_dir, "trace.jsonl"))
     assert trace =~ "effect-response"
     assert trace =~ "result_too_large"

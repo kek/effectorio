@@ -352,6 +352,15 @@ moving on, and size each step by the calculation formulas in the reference.
   return `s.notes`, not `s`, when the error branch uses an empty notes list.
   A confirmed parse/type rejection before effect dispatch needs a corrected
   program, not world-state recovery or an operator intervention.
+- Common parse mistakes: a block is `let` bindings followed by exactly one final
+  expression; every function body needs braces, `(n) -> {match n {...}}`; there are
+  no zero-argument functions, so write `(_) -> {...}` and call `f({})`; the
+  program's final record is `{a: 1}`, not `{ {a: 1} }`. There is no `if`, `==`,
+  `map` or list pattern in `match`. Use `!int_compare` (`Lt`/`Eq`/`Gt`), match
+  `True(_)`/`False(_)`, `!list_pop` (`Ok({head, tail})`) and
+  `!list_fold(xs, initial, (item, acc) -> {...})`; the fold passes the item first.
+- Results are limited to 12,000 bytes. Filter or count `InspectArea` and
+  `InspectResources` lists with `!list_fold` instead of returning them raw.
 
 - Every EYG `match` branch must return the same record fields with matching field
   types. An `Ok` branch returning `{bot: s.bot}` and an `Error` branch returning
