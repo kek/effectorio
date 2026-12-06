@@ -8,9 +8,21 @@ defmodule Effectorio.Web.Factory do
   @topic "factory"
   @inactive [:stopped, :complete, :blocked]
 
-  def start_link(opts), do: GenServer.start_link(__MODULE__, opts, name: __MODULE__)
+  @launch_file "tmp/effectorio-dashboard/last-launch.json"
+  @launch_keys ["objective", "rounds", "bot"]
+
+  def start_link(opts),
+    do: GenServer.start_link(__MODULE__, opts, name: Keyword.get(opts, :name, __MODULE__))
+
   def subscribe, do: Phoenix.PubSub.subscribe(PubSub, @topic)
-  def snapshot, do: GenServer.call(__MODULE__, :snapshot)
+  def snapshot(server \\ __MODULE__), do: GenServer.call(server, :snapshot)
+
+  @doc "The launch form last submitted, kept across dashboard restarts."
+  def last_launch(server \\ __MODULE__), do: GenServer.call(server, :last_launch)
+
+  @doc "Remembers the submitted launch form as entered, so the next run can refine it."
+  def remember_launch(server \\ __MODULE__, form),
+    do: GenServer.call(server, {:remember_launch, form})
 
   def start(objective, rounds, bot \\ Effectorio.Bot.operator_default()),
     do: GenServer.call(__MODULE__, {:start, objective, rounds, bot})
@@ -21,6 +33,7 @@ defmodule Effectorio.Web.Factory do
   @impl true
   def init(opts) do
     Process.flag(:trap_exit, true)
+    launch_file = opts |> Keyword.get(:launch_file, @launch_file) |> Path.expand()
 
     {:ok,
      %{
@@ -28,13 +41,27 @@ defmodule Effectorio.Web.Factory do
        options: Keyword.get(opts, :controller_options, []),
        run: 0,
        view: nil,
-       objective: nil
+       objective: nil,
+       launch_file: launch_file,
+       launch: read_launch(launch_file)
      }}
   end
 
   @impl true
   def handle_call(:snapshot, _from, state) do
     {:reply, Map.take(state, [:run, :view, :objective]), state}
+  end
+
+  def handle_call(:last_launch, _from, state), do: {:reply, state.launch, state}
+
+  def handle_call({:remember_launch, form}, _from, state) do
+    launch = form |> Map.take(@launch_keys) |> Map.filter(fn {_, v} -> is_binary(v) end)
+    launch = Map.merge(default_launch(), launch)
+
+    case write_launch(state.launch_file, launch) do
+      :ok -> {:reply, :ok, %{state | launch: launch}}
+      error -> {:reply, error, %{state | launch: launch}}
+    end
   end
 
   def handle_call({:start, objective, rounds, bot}, _from, state) do
@@ -88,6 +115,28 @@ defmodule Effectorio.Web.Factory do
   end
 
   def handle_info(_message, state), do: {:noreply, state}
+
+  defp default_launch,
+    do: %{"objective" => "", "rounds" => "0", "bot" => Effectorio.Bot.operator_default()}
+
+  defp read_launch(file) do
+    with {:ok, contents} <- File.read(file),
+         {:ok, %{} = saved} <- JSON.decode(contents) do
+      saved = saved |> Map.take(@launch_keys) |> Map.filter(fn {_, v} -> is_binary(v) end)
+      Map.merge(default_launch(), saved)
+    else
+      _ -> default_launch()
+    end
+  end
+
+  defp write_launch(file, launch) do
+    temporary = file <> ".tmp"
+
+    with :ok <- File.mkdir_p(Path.dirname(file)),
+         :ok <- File.write(temporary, JSON.encode!(launch)) do
+      File.rename(temporary, file)
+    end
+  end
 
   defp notify(state) do
     Phoenix.PubSub.broadcast(PubSub, @topic, :factory_updated)

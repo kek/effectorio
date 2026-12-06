@@ -15,7 +15,7 @@ defmodule Effectorio.Web.FactoryLive do
         run: 0,
         view: nil,
         objective: nil,
-        form: %{"objective" => "", "rounds" => "0", "bot" => Bot.operator_default()},
+        form: Factory.last_launch(),
         default_objective: Controller.default_objective(),
         form_error: nil,
         filter: :all,
@@ -38,6 +38,7 @@ defmodule Effectorio.Web.FactoryLive do
     do: {:noreply, assign(socket, form: form, form_error: nil)}
 
   def handle_event("start", %{"run" => form}, socket) do
+    Factory.remember_launch(form)
     objective = form |> Map.get("objective", "") |> String.trim()
     objective = if objective == "", do: Controller.default_objective(), else: objective
     bot = Map.get(form, "bot", Bot.operator_default())
@@ -96,7 +97,13 @@ defmodule Effectorio.Web.FactoryLive do
 
     socket =
       if snapshot.run != socket.assigns.run do
-        assign(socket, selection: :latest, filter: :all, tab: :result, form_error: nil)
+        assign(socket,
+          selection: :latest,
+          filter: :all,
+          tab: :result,
+          form_error: nil,
+          form: Factory.last_launch()
+        )
       else
         socket
       end

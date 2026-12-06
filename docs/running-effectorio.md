@@ -77,8 +77,12 @@ them to tell games apart.
 
 ```sh
 mix effectorio.server --save small-base
-``` Open the dashboard and
-start a Pi controller there when you want it to play.
+```
+
+Open the dashboard and start a Pi controller there when you want it to play.
+The launch form remembers the objective, rounds, and bot you last started with
+(in `tmp/effectorio-dashboard/last-launch.json`), so you can refine the previous
+objective instead of retyping it.
 
 RCON uses TCP port 27015 and is unencrypted. Keep it on localhost or a trusted
 private network. Factorio multiplayer uses UDP port 34197 by default.
