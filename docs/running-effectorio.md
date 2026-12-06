@@ -37,8 +37,8 @@ to use the container on Linux too.
 docker pull --platform linux/amd64 debian:bookworm-slim
 ```
 
-Create a separate save if needed. The server launcher expects
-`factorio/saves/my-save.zip`.
+Create a separate save if needed. The server starts
+`factorio/saves/my-save.zip` unless you choose another save at startup.
 
 ```sh
 mkdir -p factorio/saves
@@ -68,7 +68,16 @@ players. If the mod was previously disabled, enable its ID, `effectorio`, in
 and credentials local.
 
 The same command opens the controller dashboard at <http://127.0.0.1:4000>.
-Use `--web-port PORT` to choose a different local port. Open the dashboard and
+Use `--web-port PORT` to choose a different local port.
+
+To run a different save, put it in `factorio/saves/` and give its name
+without `.zip`. Restarts reload the same save, and Factorio saves back to it on
+quit. Autosaves (`_autosaveN.zip`) are shared by every save, so do not rely on
+them to tell games apart.
+
+```sh
+mix effectorio.server --save small-base
+``` Open the dashboard and
 start a Pi controller there when you want it to play.
 
 RCON uses TCP port 27015 and is unencrypted. Keep it on localhost or a trusted

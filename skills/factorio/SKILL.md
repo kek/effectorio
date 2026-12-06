@@ -199,7 +199,8 @@ headless distribution, saves, build output and local credentials are unversioned
   Elixir Port owner per save**; do not launch a second server to troubleshoot a
   connection failure. EYG commands connect to an existing server.
 - `mix effectorio.server` owns the server process, streams its logs and uses
-  `scripts/server` to start `factorio/saves/my-save.zip` with the linked project
+  `scripts/server` to start `factorio/saves/my-save.zip` (or the save named by
+  `--save NAME`) with the linked project
   mod. Follow `README.md` for installation/save creation and `server-settings.json`
   for server settings. Confirm that the mod is enabled.
 - Stop through `Effectorio.Server.stop/1` in the owning Elixir session, or

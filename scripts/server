@@ -2,13 +2,27 @@
 set -euo pipefail
 project_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 : "${FACTORIO_RCON_PASSWORD:?Set FACTORIO_RCON_PASSWORD before starting the server}"
+# Optional argument: the save name under factorio/saves, without .zip.
+save="${1:-my-save}"
+if [[ ! "$save" =~ ^[A-Za-z0-9._-]+$ || "$save" == .* ]]; then
+  echo "Invalid save name: $save (use letters, digits, '.', '_' or '-')" >&2
+  exit 64
+fi
 cd "$project_dir/factorio"
+if [[ ! -f "saves/$save.zip" ]]; then
+  echo "No save factorio/saves/$save.zip. Available saves:" >&2
+  for file in saves/*.zip; do
+    name="${file#saves/}"
+    [[ -f "$file" && "$name" != _autosave* ]] && echo "  ${name%.zip}" >&2
+  done
+  exit 66
+fi
 mkdir -p mods
 if [[ ! -e mods/effectorio ]]; then
   ln -s ../../mods/effectorio mods/effectorio
 fi
 
-factorio_args=(--start-server ./saves/my-save.zip
+factorio_args=(--start-server "./saves/$save.zip"
   --rcon-port 27015 --rcon-password "$FACTORIO_RCON_PASSWORD")
 
 # Factorio only ships a headless server for x86_64 Linux. Elsewhere (for

@@ -3,14 +3,23 @@ defmodule Mix.Tasks.Effectorio.Server do
   alias Effectorio.{Server, ServerConsole, Web}
 
   @shortdoc "Run Factorio and the dashboard (q quits; r restarts Factorio)"
+  @moduledoc """
+  Runs Factorio and the factory dashboard.
+
+      mix effectorio.server [--save NAME] [--web-port PORT]
+
+  `--save NAME` starts `factorio/saves/NAME.zip` (default `my-save`). Restarts
+  reload the same save.
+  """
+  @saves "factorio/saves"
+  @usage "Usage: mix effectorio.server [--save NAME] [--web-port PORT]"
 
   @impl true
   def run(args) do
-    web_opts =
-      case OptionParser.parse(args, strict: [web_port: :integer]) do
-        {[], [], []} -> []
-        {[web_port: port], [], []} when port in 1..65_535 -> [port: port]
-        _ -> Mix.raise("Usage: mix effectorio.server [--web-port PORT]")
+    {web_opts, save} =
+      case OptionParser.parse(args, strict: [web_port: :integer, save: :string]) do
+        {opts, [], []} -> {web_opts(opts), save(opts)}
+        _ -> Mix.raise(@usage)
       end
 
     Mix.Task.run("app.start")
@@ -19,7 +28,8 @@ defmodule Mix.Tasks.Effectorio.Server do
       {:ok, dashboard} ->
         try do
           Mix.shell().info("Factory controller dashboard at #{Web.Endpoint.url()}")
-          run_server()
+          Mix.shell().info("Starting save #{save}")
+          run_server(save)
         after
           Supervisor.stop(dashboard)
         end
@@ -29,9 +39,38 @@ defmodule Mix.Tasks.Effectorio.Server do
     end
   end
 
-  defp run_server do
+  defp web_opts(opts) do
+    case Keyword.fetch(opts, :web_port) do
+      {:ok, port} when port in 1..65_535 -> [port: port]
+      {:ok, _} -> Mix.raise(@usage)
+      :error -> []
+    end
+  end
+
+  defp save(opts) do
+    save = Keyword.get(opts, :save, "my-save") |> String.replace_suffix(".zip", "")
+
+    cond do
+      not (save =~ ~r/\A[A-Za-z0-9_-][A-Za-z0-9._-]*\z/) ->
+        Mix.raise("Invalid save name #{inspect(save)}. #{@usage}")
+
+      not File.regular?(Path.join(@saves, save <> ".zip")) ->
+        Mix.raise("No save #{@saves}/#{save}.zip. Available: #{Enum.join(saves(), ", ")}")
+
+      true ->
+        save
+    end
+  end
+
+  defp saves do
+    Path.wildcard(Path.join(@saves, "*.zip"))
+    |> Enum.map(&Path.basename(&1, ".zip"))
+    |> Enum.reject(&String.starts_with?(&1, "_autosave"))
+  end
+
+  defp run_server(save) do
     server =
-      case Server.start_link() do
+      case Server.start_link(args: [save]) do
         {:ok, server} -> server
         {:error, reason} -> Mix.raise("Could not start Factorio (#{inspect(reason)})")
       end
