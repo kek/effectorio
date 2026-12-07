@@ -6,18 +6,19 @@ defmodule Mix.Tasks.Effectorio.Server do
   @moduledoc """
   Runs Factorio and the factory dashboard.
 
-      mix effectorio.server [--save NAME] [--web-port PORT]
+      mix effectorio.server [--save NAME] [--web-port PORT] [--web-host HOST]
 
   `--save NAME` starts `factorio/saves/NAME.zip` (default `my-save`). Restarts
-  reload the same save.
+  reload the same save. `--web-host HOST` (repeatable) also accepts the
+  dashboard under that host name, for example behind `tailscale serve`.
   """
   @saves "factorio/saves"
-  @usage "Usage: mix effectorio.server [--save NAME] [--web-port PORT]"
+  @usage "Usage: mix effectorio.server [--save NAME] [--web-port PORT] [--web-host HOST]"
 
   @impl true
   def run(args) do
     {web_opts, save} =
-      case OptionParser.parse(args, strict: [web_port: :integer, save: :string]) do
+      case OptionParser.parse(args, strict: [web_port: :integer, web_host: :keep, save: :string]) do
         {opts, [], []} -> {web_opts(opts), save(opts)}
         _ -> Mix.raise(@usage)
       end
@@ -40,11 +41,23 @@ defmodule Mix.Tasks.Effectorio.Server do
   end
 
   defp web_opts(opts) do
-    case Keyword.fetch(opts, :web_port) do
-      {:ok, port} when port in 1..65_535 -> [port: port]
-      {:ok, _} -> Mix.raise(@usage)
-      :error -> []
-    end
+    port =
+      case Keyword.fetch(opts, :web_port) do
+        {:ok, port} when port in 1..65_535 -> [port: port]
+        {:ok, _} -> Mix.raise(@usage)
+        :error -> []
+      end
+
+    hosts =
+      for host <- Keyword.get_values(opts, :web_host) do
+        host = host |> String.downcase() |> String.trim_trailing(".")
+
+        if host =~ ~r/\A[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*\z/,
+          do: host,
+          else: Mix.raise("Invalid --web-host #{inspect(host)}. #{@usage}")
+      end
+
+    port ++ if(hosts == [], do: [], else: [hosts: hosts])
   end
 
   defp save(opts) do

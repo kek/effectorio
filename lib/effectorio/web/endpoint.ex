@@ -29,9 +29,10 @@ defmodule Effectorio.Web.Endpoint do
   plug(Plug.Session, @session_options)
   plug(Effectorio.Web.Router)
 
-  defp local_host(%Plug.Conn{host: host} = conn, _) when host in ["127.0.0.1", "localhost"],
-    do: conn
-
-  defp local_host(conn, _),
-    do: conn |> send_resp(400, "Open the dashboard from localhost.") |> halt()
+  # Only localhost and hosts the operator names with --web-host may open the dashboard.
+  defp local_host(%Plug.Conn{host: host} = conn, _) do
+    if host in config(:hosts, ["127.0.0.1", "localhost"]),
+      do: conn,
+      else: conn |> send_resp(400, "Open the dashboard from localhost.") |> halt()
+  end
 end

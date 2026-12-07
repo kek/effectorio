@@ -70,6 +70,16 @@ and credentials local.
 The same command opens the controller dashboard at <http://127.0.0.1:4000>.
 Use `--web-port PORT` to choose a different local port.
 
+The dashboard listens on localhost only and rejects other host names. To open
+it from another device on your tailnet, proxy it with `tailscale serve` and name
+the machine's tailnet host with `--web-host`. Anyone who can reach that host can
+start and stop controllers, so do not expose it with Funnel.
+
+```sh
+tailscale serve --bg --https=443 http://127.0.0.1:4000
+mix effectorio.server --web-host machine.tailnet.ts.net
+```
+
 To run a different save, put it in `factorio/saves/` and give its name
 without `.zip`. Restarts reload the same save, and Factorio saves back to it on
 quit. Autosaves (`_autosaveN.zip`) are shared by every save, so do not rely on

@@ -9,11 +9,14 @@ defmodule Effectorio.Web do
   @impl true
   def init(opts) do
     port = Keyword.get(opts, :port, 4000)
+    hosts = ["127.0.0.1", "localhost" | Keyword.get(opts, :hosts, [])]
 
     endpoint = [
       server: Keyword.get(opts, :server, true),
       http: [ip: {127, 0, 0, 1}, port: port],
       url: [port: port],
+      hosts: hosts,
+      check_origin: Enum.map(hosts, &("//" <> &1)),
       secret_key_base: Base.encode64(:crypto.strong_rand_bytes(64))
     ]
 
