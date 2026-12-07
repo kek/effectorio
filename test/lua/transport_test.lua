@@ -26,6 +26,7 @@ require('mods.effectorio.expansion').register(methods,{
   end,
   distance=function(a,b) return math.sqrt((a.x-b.x)^2+(a.y-b.y)^2) end,
   character=function() return c end,
+  observer=function() return c end,
   contents=function(line) return line.get_contents() end
 })
 local function inspect(n,p)

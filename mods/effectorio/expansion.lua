@@ -23,14 +23,16 @@ function M.register(methods, ctx)
     -- 2.1 replaced prototype.max_health with a quality-aware method.
     return e.prototype.get_max_health(e.quality) or 0
   end
-  local function target(a, any_quality)
+  -- Read-only callers pass observe = true to work from the observer when the
+  -- character is dead; mutations always need the live character.
+  local function target(a, any_quality, observe)
     args(a)
     local requested
     if any_quality then
       requested = name(a.name)
       check(prototypes.entity[requested], 'invalid_argument', 'unknown entity prototype')
     end
-    local c, p = ctx.character(), position(a.position)
+    local c, p = observe and ctx.observer() or ctx.character(), position(a.position)
     nearby(c, p)
     check(generated(c.surface, p), 'not_generated', 'position is not generated')
     local e
@@ -59,7 +61,7 @@ function M.register(methods, ctx)
 
   methods.inspect_area = function(a)
     args(a)
-    local c, p = ctx.character(), position(a.position)
+    local c, p = ctx.observer(), position(a.position)
     local r = integer(a.radius, 'radius', 1, 8)
     nearby(c, p)
     local tiles, entities = {}, {}
@@ -85,7 +87,7 @@ function M.register(methods, ctx)
   end
 
   methods.inspect_transport = function(a)
-    local _, e = target(a, true)
+    local _, e = target(a, true, true)
     local allowed = {['transport-belt'] = true, ['underground-belt'] = true, splitter = true}
     check(allowed[e.type], 'unsupported_transport', 'expected a belt, underground-belt or splitter entity type')
     -- 2.1.24: query the actual maximum, including underground/ splitters' extra lines.
@@ -102,7 +104,7 @@ function M.register(methods, ctx)
 
   methods.inspect_water = function(a)
     args(a)
-    local c = ctx.character()
+    local c = ctx.observer()
     local radius = integer(a.radius, 'radius', 1, 64)
     local found = c.surface.find_tiles_filtered{position = c.position, radius = radius,
       collision_mask = 'water_tile', limit = 201}
@@ -116,9 +118,9 @@ function M.register(methods, ctx)
     return {tiles = tiles, truncated = #found > 200}
   end
 
-  local function technology(a)
+  local function technology(a, observe)
     args(a)
-    local force = ctx.character().force
+    local force = (observe and ctx.observer() or ctx.character()).force
     local t = force.technologies[name(a.name)]
     check(t ~= nil, 'invalid_technology', 'unknown technology')
     return force, t
@@ -138,7 +140,7 @@ function M.register(methods, ctx)
     return ''
   end
   methods.inspect_technology = function(a)
-    local force, t = technology(a)
+    local force, t = technology(a, true)
     local trigger = t.prototype.research_trigger
     local ingredients = {}
     for _, item in ipairs(t.research_unit_ingredients or {}) do
@@ -243,7 +245,7 @@ function M.register(methods, ctx)
   end
 
   methods.inspect_machine = function(a)
-    local c, e = target(a, true)
+    local c, e = target(a, true, true)
     local out = {name = e.name, type = e.type, position = point(e.position),
       status_name = ctx.status_names[e.status] or 'unknown', health = e.health or 0,
       max_health = health(e), energy = e.energy or 0, recipe = '',

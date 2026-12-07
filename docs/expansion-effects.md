@@ -186,6 +186,15 @@ NPC character corpse can be inspected with `InspectEntity` and looted using
 handles non-grid-aligned corpses with half-tile input. Recover actual surviving
 items, never replay completed crafting or replace lost inventory through grants.
 
+Read-only inspections do not need a living character. Without one,
+`InspectArea`, `InspectCombat`, `InspectResources`, `InspectEntity`,
+`InspectMachine`, `InspectTransport`, `InspectWater`, `InspectTechnology`,
+`InspectRecipe` and `Wait` observe from where the character was last seen, or
+from the player force's spawn position if it was never seen. The `no_character`
+error names that position. Ranges stay 64 tiles from it. `InspectCombat` then
+reports zero health, no gun and `can_shoot: false`. `InspectBot`, equipment and
+every mutation still require a living character.
+
 All accepted asynchronous submissions retain game and terminal receipts; unknown
 acceptance remains fatal and triggers only the existing best-effort stop. No
 mutation is automatically retried. All per-action and wait tick limits remain

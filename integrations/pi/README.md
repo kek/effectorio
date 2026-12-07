@@ -215,7 +215,10 @@ when enabled. No mod deployment or server restart is needed for this grant chang
 After `InspectBot` confirms `no_character`, the agent may use
 `SpawnBot({position:{x2:0,y2:0}})` with a known safe requested position in half
 tiles. The mod searches nearby for a non-colliding position; that is not a
-threat/safety assessment. Inspect the returned position, health and inventory.
+threat/safety assessment. Read-only inspections, `InspectCombat` and `Wait` keep
+working without a character, from the position the `no_character` error names
+(where it was last seen, or the force spawn), so the agent can choose a safe
+position itself. Inspect the returned position, health and inventory.
 An existing living actor is returned unchanged (`existing: true`), not teleported
 or re-equipped. A replacement starts empty; the effect supplies no items and
 never recreates lost inventory. Recover actual surviving NPC-corpse items only

@@ -15,6 +15,7 @@ local function position(p)
   return {x = p.x, y = p.y}
 end
 local function distance(a,b) return math.sqrt((a.x-b.x)^2+(a.y-b.y)^2) end
+local dead, watcher
 local c, e, t, force, surface, busy, writes, inventories, found, generated, queries, tile_reads, named_matches
 local function inv(items)
   return {get_contents = function() return items end, is_empty = function() return next(items) == nil end}
@@ -66,7 +67,8 @@ local function reset()
 end
 require('mods.effectorio.expansion').register(methods, {
   check = check, integer = integer, position = position, distance = distance,
-  character = function() return c end, idle = function() check(not busy, 'busy', 'busy') end,
+  character = function() check(not dead, 'no_character', 'dead'); return c end,
+  observer = function() return dead and watcher or c end, idle = function() check(not busy, 'busy', 'busy') end,
   contents = function(i) return i and i.get_contents() or {} end, status_names = {[1] = 'working'}})
 local function fails(code, fn)
   local ok, err = pcall(fn)
@@ -323,4 +325,18 @@ inventories.modules=inv(many);fails('unsupported_inventory',machine)
 e.get_module_inventory=function() error('module API failure') end
 local module_ok,module_err=pcall(machine)
 assert(not module_ok and tostring(module_err):find('module API failure'))
+-- A dead character still observes from its last known position, read-only.
+reset()
+dead, watcher = true, {surface = surface, force = force, position = {x=0,y=0}}
+assert(#area(1).tiles == 9)
+assert(machine().status_name == 'working')
+prototypes.entity['transport-belt'] = {}
+fails('not_found', function() methods.inspect_transport{name='transport-belt',position={x=1,y=0}} end)
+assert(methods.inspect_technology{name='automation'}.name == 'automation')
+fails('no_character', set)
+fails('no_character', function() methods.research{name='automation'} end)
+fails('no_character', function() methods.set_chest_limit{name=e.name,position={x=1,y=0},slots=1} end)
+watcher.position = {x=100,y=0}
+fails('out_of_range', function() area(1) end)
+dead = false
 print('PASS: expansion bounds, water survey, research safety, recipe conservation, stock limits and machine inventories')

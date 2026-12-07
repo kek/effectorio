@@ -77,7 +77,7 @@ defmodule Effectorio.PipelineTest do
   test "fuel collection avoids covered coal tiles and leaves five coal in each drill" do
     {result, calls} =
       run_phase("fuel", fn
-        :inspect, %{"name" => "coal"} ->
+        :inspect_resources, %{"name" => "coal"} ->
           ok(%{
             "truncated" => false,
             "entities" => [

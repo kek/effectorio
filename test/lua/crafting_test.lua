@@ -22,7 +22,7 @@ local function reset(iron)
     ingredients = {{name = 'iron-plate', type = 'item', amount = 2}},
     products = {{name = 'gear', type = 'item', amount = 1}},
     has_category = function(name) return name == 'crafting' end}
-  local c = {valid = true, force = {recipes = {gear = recipe}}, clear_selected_entity = function() end}
+  local c = {valid = true, position = {x = 0, y = 0}, surface = {name = 'nauvis'}, force = {recipes = {gear = recipe}}, clear_selected_entity = function() end}
   c.get_item_count = function(filter) return items[filter.name] or 0 end
   c.get_main_inventory = function() return {get_insertable_count = function(_) return full and 0 or 100 end} end
   c.remove_item = function(stack)

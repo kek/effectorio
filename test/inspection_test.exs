@@ -29,7 +29,7 @@ defmodule Effectorio.InspectionTest do
     })
   end
 
-  defp backend(:inspect, %{"radius" => 5, "name" => "coal"}) do
+  defp backend(:inspect_resources, %{"radius" => 5, "name" => "coal"}) do
     ok(%{
       "entities" => [
         %{
@@ -138,8 +138,8 @@ defmodule Effectorio.InspectionTest do
     code = File.read!(Path.expand("../scenarios/inspect.eyg", __DIR__))
 
     call = fn
-      :inspect, %{"radius" => 64, "name" => "coal"} ->
-        backend(:inspect, %{"radius" => 5, "name" => "coal"})
+      :inspect_resources, %{"radius" => 64, "name" => "coal"} ->
+        backend(:inspect_resources, %{"radius" => 5, "name" => "coal"})
 
       :inspect_entity,
       %{"name" => "burner-mining-drill", "position" => %{"x" => 29.0, "y" => -42.0}} ->
@@ -178,7 +178,7 @@ defmodule Effectorio.InspectionTest do
   end
 
   test "bot and resource inspections normalize absent collections and preserve truncation" do
-    call = fn :inspect, _ ->
+    call = fn method, _ when method in [:inspect, :inspect_resources] ->
       ok(%{
         "position" => %{"x" => 0, "y" => 0},
         "health" => 250,

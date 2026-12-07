@@ -232,7 +232,7 @@ defmodule Effectorio.Eyg do
 
       result = raw_call.(method, args)
 
-      if method != :inspect,
+      if method not in [:inspect, :tick],
         do:
           emit.(%{
             type: "game_receipt",
@@ -262,29 +262,56 @@ defmodule Effectorio.Eyg do
         code,
         context,
         fn effect, argument ->
-          cond do
-            not Map.has_key?(context, effect) ->
-              {:fatal, :unapproved_effect}
-
-            effect in Effectorio.Eyg.Memory.effects() ->
-              Effectorio.Eyg.Memory.handle(effect, argument, Keyword.get(opts, :memory_root))
-
-            effect == "InspectBot" ->
-              inspect_bot(call, bot)
-
-            effect in ["InspectCombat", "Attack"] ->
-              Effectorio.Eyg.Combat.handle(effect, argument, call, await)
-
-            effect in ["InspectEquipment", "Equip"] ->
-              Effectorio.Eyg.Equipment.handle(effect, argument, call)
-
-            true ->
-              handle(effect, argument, call, await)
-          end
+          effect
+          |> dispatch(argument, context, bot, call, await, opts)
+          |> respawn_hint(Map.has_key?(context, "SpawnBot"))
         end,
         opts
       )
 
+    finish_run(result, raw_call, opts)
+  end
+
+  # A dead actor needs to know, at the point it fails, whether this run may respawn
+  # it: stale notes have claimed otherwise. Only the grant in this run decides.
+  defp respawn_hint({:error, message}, granted) when is_binary(message) do
+    if String.contains?(message, "no_character") do
+      hint =
+        if granted,
+          do: " SpawnBot is granted in this run.",
+          else: " SpawnBot is not granted in this run; respawn needs the operator."
+
+      {:error, message <> hint}
+    else
+      {:error, message}
+    end
+  end
+
+  defp respawn_hint(other, _granted), do: other
+
+  defp dispatch(effect, argument, context, bot, call, await, opts) do
+    cond do
+      not Map.has_key?(context, effect) ->
+        {:fatal, :unapproved_effect}
+
+      effect in Effectorio.Eyg.Memory.effects() ->
+        Effectorio.Eyg.Memory.handle(effect, argument, Keyword.get(opts, :memory_root))
+
+      effect == "InspectBot" ->
+        inspect_bot(call, bot)
+
+      effect in ["InspectCombat", "Attack"] ->
+        Effectorio.Eyg.Combat.handle(effect, argument, call, await)
+
+      effect in ["InspectEquipment", "Equip"] ->
+        Effectorio.Eyg.Equipment.handle(effect, argument, call)
+
+      true ->
+        handle(effect, argument, call, await)
+    end
+  end
+
+  defp finish_run(result, raw_call, opts) do
     # Only host-side submissions can trigger cancellation. Evaluator requests alone
     # are not evidence that a permitted action reached the game.
     case result do
@@ -443,7 +470,8 @@ defmodule Effectorio.Eyg do
   def handle("InspectResources", %{"item" => item, "radius" => radius}, call, _)
       when is_integer(radius) and radius in 0..64 do
     with :ok <- item(item),
-         {:ok, response} <- invoke(call, :inspect, %{"radius" => radius, "name" => item}) do
+         {:ok, response} <-
+           invoke(call, :inspect_resources, %{"radius" => radius, "name" => item}) do
       resources =
         response["data"]["entities"]
         |> collection()
@@ -661,7 +689,7 @@ defmodule Effectorio.Eyg do
   end
 
   def handle("Wait", %{"ticks" => ticks}, call, _) do
-    with :ok <- ticks(ticks), {:ok, response} <- invoke(call, :inspect, %{"radius" => 0}) do
+    with :ok <- ticks(ticks), {:ok, response} <- invoke(call, :tick, %{}) do
       wait_until(call, response["tick"] + ticks, System.monotonic_time(:millisecond) + 65_000)
     end
   end
@@ -700,7 +728,7 @@ defmodule Effectorio.Eyg do
   end
 
   defp wait_until(call, tick, deadline) do
-    with {:ok, response} <- invoke(call, :inspect, %{"radius" => 0}) do
+    with {:ok, response} <- invoke(call, :tick, %{}) do
       cond do
         response["tick"] >= tick ->
           receipt(response, 0)

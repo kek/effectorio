@@ -414,9 +414,16 @@ moving on, and size each step by the calculation formulas in the reference.
   do not probe an ungranted mutation merely because its schema is visible.
   If the actor dies, use the explicitly granted `SpawnBot` to create an empty
   replacement. The gameplay adapter grants it only when the operator launches Pi
-  with `FACTORIO_EYG_ALLOW_RESPAWN=true`; the tool description states whether it
-  is granted. After confirmed `no_character`, use a known safe requested position
-  via `SpawnBot({position:{x2:0,y2:0}})` (replace the example coordinates as needed).
+  with `FACTORIO_EYG_ALLOW_RESPAWN=true`; the tool description and the
+  `no_character` error state whether it is granted in this run. Checkpoints and
+  earlier reports never decide grants: a note asking the operator for respawn is
+  stale when this run grants `SpawnBot`. Read-only inspections, `InspectCombat` and `Wait` still work without
+  a character: they observe from the position the `no_character` error names
+  (where the character was last seen, or the force spawn), within 64 tiles. Use
+  them to choose a defended position with no enemies near it, for example
+  `InspectCombat({radius:32})` plus `InspectArea` at the candidate. Then use
+  `SpawnBot({position:{x2:0,y2:0}})` (replace the example coordinates as needed).
+  Do not block on the operator for a safe point you can survey yourself.
   Its non-collision search does not establish enemy safety. Inspect the returned
   position, actor health and inventory before continuing. `existing: true` leaves
   a living actor unchanged; it is not a teleport or inventory reset.

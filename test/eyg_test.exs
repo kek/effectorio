@@ -43,6 +43,31 @@ defmodule Effectorio.EygTest do
     }
   end
 
+  test "a dead actor is told whether this run may respawn it" do
+    call = fn :inspect, %{"radius" => 0} ->
+      {:ok,
+       %{
+         "ok" => false,
+         "tick" => 1,
+         "error" => %{"code" => "no_character", "message" => "Spawn the bot first"}
+       }}
+    end
+
+    code =
+      ~s|match perform InspectBot({}) {Ok(s)->{{error:""}} Error(e)->{{error:e}}}|
+
+    for {effects, hint} <- [
+          {~w(InspectBot SpawnBot), "SpawnBot is granted in this run."},
+          {~w(InspectBot), "SpawnBot is not granted in this run; respawn needs the operator."}
+        ] do
+      assert {:ok, %{"ok" => true, "value" => %{"error" => error}}, _} =
+               Eyg.run(nil, code, options(call: call, effects: effects))
+
+      assert error =~ "no_character"
+      assert String.ends_with?(error, hint)
+    end
+  end
+
   test "read-only grant rejects mutation before calling the game (including cleanup)" do
     assert {:ok, %{"ok" => false, "error" => error}, _} =
              Eyg.run(
@@ -282,7 +307,7 @@ defmodule Effectorio.EygTest do
           state = %{state | calls: state.calls ++ [{method, args}], tick: state.tick + 60}
 
           case method do
-            :inspect ->
+            method when method in [:inspect, :inspect_resources, :tick] ->
               cond do
                 state.inspections == 0 ->
                   coal = %{

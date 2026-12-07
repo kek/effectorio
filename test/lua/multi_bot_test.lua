@@ -89,6 +89,34 @@ assert(ok(nil,'inspect').position.x==1)
 for i=1,4 do ok('extra'..i,'spawn',{position={x=i,y=0}}) end
 denied('bot_limit','overflow','spawn',{position={x=0,y=0}})
 assert(storage.bots.overflow==nil)
+-- A dead character keeps read-only inspections at its last known position.
+local queried
+surface.find_entities_filtered=function(f) queried=f; return {} end
+prototypes.entity['iron-ore']={}
+ok('extra1','inspect')
+storage.bots.extra1.character.position={x=50,y=60}
+ok('extra1','walk_to',{position={x=51,y=60},timeout_ticks=30})
+game.tick=200; tick()
+storage.bots.extra1.character.valid=false
+local r=call('extra1','inspect')
+assert(not r.ok and r.error.code=='no_character')
+assert(r.error.message:find('x=50.0, y=60.0 (last known position)',1,true), r.error.message)
+assert(#ok('extra1','inspect_resources',{name='iron-ore',radius=8}).entities==0)
+assert(queried.position.x==50 and queried.position.y==60 and queried.radius==8)
+local combat=ok('extra1','inspect_combat',{radius=16})
+assert(combat.health==0 and combat.selected_gun_slot==0 and #combat.enemies==0)
+assert(queried.position.x==50 and queried.force=='enemy')
+ok('extra1','tick')
+denied('no_character','extra1','walk_to',{position={x=52,y=60}})
+denied('no_character','extra1','inspect_equipment')
+-- Without any sighting, observe from the player force's spawn position.
+force.get_spawn_position=function(s) assert(s==surface); return {x=1,y=2} end
+storage.bots.extra2.character.valid=false
+storage.bots.extra2.last_seen=nil
+r=call('extra2','inspect')
+assert(r.error.message:find('x=1.0, y=2.0 (force spawn position)',1,true), r.error.message)
+ok('extra2','inspect_combat',{radius=4})
+assert(queried.position.x==1 and queried.position.y==2)
 -- Simulate a mod reload/save load: registry and legacy character stay identical.
 local saved=storage.bots
 dofile('mods/effectorio/control.lua')

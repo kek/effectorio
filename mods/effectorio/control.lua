@@ -67,9 +67,39 @@ local function state()
   check(b ~= nil, "unknown_bot", "Spawn the selected bot explicitly first")
   return b
 end
+-- Remember where a live character was, so read-only inspections can still look
+-- from there after it dies. Characters only move during actions, which update
+-- this every tick.
+local function remember(b, c)
+  local p = c.position
+  b.last_seen = {surface = c.surface.name, force = c.force.name, x = p.x, y = p.y}
+end
+-- The vantage point for read-only inspections: the live character, otherwise its
+-- last known position, otherwise the player force's spawn position. Observers
+-- that are not characters have only surface, force and position.
+local function observer()
+  local b = state()
+  local c = b.character
+  if c and c.valid then return c end
+  local seen = b.last_seen
+  local surface = seen and game.surfaces[seen.surface]
+  if not (surface and surface.valid) then surface, seen = game.surfaces.nauvis, nil end
+  check(surface and surface.valid, "no_character", "Spawn the bot first; no surface to observe from")
+  local force = seen and game.forces[seen.force] or game.forces.player
+  local p = seen and {x = seen.x, y = seen.y} or force.get_spawn_position(surface)
+  return {surface = surface, force = force, position = p,
+    source = seen and "last known position" or "force spawn position"}
+end
 local function character()
-  local c = state().character
-  check(c and c.valid, "no_character", "Spawn the bot first; a dead character requires an explicit respawn")
+  local b = state()
+  local c = b.character
+  if not (c and c.valid) then
+    local o = observer()
+    check(false, "no_character", string.format(
+      "Spawn the bot first; a dead character requires an explicit respawn. Read-only inspections still observe from x=%.1f, y=%.1f (%s)",
+      o.position.x, o.position.y, o.source))
+  end
+  remember(b, c)
   return c
 end
 local function idle()
@@ -211,14 +241,15 @@ local function entity_summary(e)
     out.drop_position = e.drop_position
     out.drop_target = e.drop_target and e.drop_target.name
   end
-  if e.force.name == character().force.name then
+  local force = observer().force.name
+  if e.force.name == force then
     if e.type == "character" then out.inventory = contents(e.get_main_inventory()) end
     if e.type == "container" or e.type == "logistic-container" then
       out.inventory = contents(e.get_inventory(defines.inventory.chest))
     end
   end
   if npc_corpse(e) then out.inventory = contents(e.get_inventory(defines.inventory.character_corpse)) end
-  if e.force.name == character().force.name and e.type ~= "character" then
+  if e.force.name == force and e.type ~= "character" then
     out.status = e.status
     out.status_name = status_names[e.status] or "unknown"
     out.fuel = contents(e.get_fuel_inventory())
@@ -313,7 +344,10 @@ function methods.equip(args)
 end
 
 function methods.inspect_combat(args)
-  local c = character()
+  -- Without a live character this surveys from the observer with zero health
+  -- and no gun, so threats near a respawn point can be checked first.
+  local c = observer()
+  local live = c.valid == true
   local radius = integer(args.radius, 'radius', 1, 64)
   local found = c.surface.find_entities_filtered{position=c.position,radius=radius,force='enemy',limit=33}
   local enemies = {}
@@ -321,10 +355,12 @@ function methods.inspect_combat(args)
     local e = found[i]
     if combat_target(c,e) and e.unit_number then
       enemies[#enemies+1] = {unit_number=e.unit_number,name=e.name,x_milli=math.floor(e.position.x*1000+0.5),
-        y_milli=math.floor(e.position.y*1000+0.5),health_milli=math.floor(e.health*1000+0.5),can_shoot=c.can_shoot(e,e.position)}
+        y_milli=math.floor(e.position.y*1000+0.5),health_milli=math.floor(e.health*1000+0.5),
+        can_shoot=live and c.can_shoot(e,e.position) or false}
     end
   end
-  return {health=c.health,selected_gun_slot=c.selected_gun_index or 0,enemies=enemies,truncated=#found>32}
+  return {health=live and c.health or 0,selected_gun_slot=live and c.selected_gun_index or 0,
+    enemies=enemies,truncated=#found>32}
 end
 function methods.attack(args)
   local c = character(); idle()
@@ -370,8 +406,21 @@ function methods.inspect(args)
   return out
 end
 
+-- Named entities (normally resources) around the observer; works without a character.
+function methods.inspect_resources(args)
+  local o = observer()
+  local radius = number(args.radius, "radius", 0, 64)
+  check(type(args.name) == "string" and prototypes.entity[args.name], "invalid_argument", "Unknown entity name")
+  local entities = o.surface.find_entities_filtered{position = o.position, radius = radius, name = args.name, limit = 201}
+  local out = {entities = {}, truncated = #entities > 200}
+  for i = 1, math.min(#entities, 200) do
+    out.entities[#out.entities + 1] = entity_summary(entities[i])
+  end
+  return out
+end
+
 function methods.inspect_entity(args)
-  local c = character()
+  local c = observer()
   check(type(args.name) == "string" and prototypes.entity[args.name],
     "invalid_argument", "A valid entity name is required")
   local pos = position(args.position)
@@ -381,6 +430,9 @@ function methods.inspect_entity(args)
   check(e and e.valid, "not_found", "No matching entity at position")
   return entity_summary(e)
 end
+
+-- The game tick, for waiting; needs no character.
+function methods.tick(_args) return {} end
 
 function methods.inspect_simulation(_args)
   return {speed = game.speed, tick_paused = game.tick_paused,
@@ -398,12 +450,13 @@ local function craftable_count(c, r)
 end
 
 function methods.inspect_recipe(args)
-  local c = character()
+  local c = observer()
   check(type(args.name) == "string", "invalid_argument", "Recipe name is required")
   local r = c.force.recipes[args.name]
   check(r, "not_found", "Unknown recipe")
   return {name = r.name, enabled = r.enabled, categories = r.categories, energy = r.energy,
-    ingredients = r.ingredients, products = r.products, craftable = craftable_count(c, r)}
+    ingredients = r.ingredients, products = r.products,
+    craftable = c.valid == true and craftable_count(c, r) or 0}
 end
 
 local function craft_request(args)
@@ -687,6 +740,7 @@ local function tick()
   if not a then return end
   local c = b.character
   if not c or not c.valid then finish("failed", "character_lost", "Character died or was removed") return end
+  remember(b, c)
   if game.tick >= a.deadline_tick then finish("failed", "timeout", "Action reached its tick deadline") return end
   if a.kind == "walk_to" then
     if distance(c.position, a.position) <= 0.5 then finish("completed") return end
@@ -783,7 +837,7 @@ function methods.connect_power(args)
 end
 
 require("expansion").register(methods, {
-  character = character, idle = idle, check = check, integer = integer,
+  character = character, observer = observer, idle = idle, check = check, integer = integer,
   position = position, distance = distance, contents = contents, status_names = status_names
 })
 
