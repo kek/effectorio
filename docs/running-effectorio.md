@@ -90,7 +90,11 @@ mix effectorio.server --save small-base
 ```
 
 Open the dashboard and start a Pi controller there when you want it to play.
-The launch form remembers the objective, rounds, and bot you last started with
+Alongside the controller it shows item production per minute over the last
+1 minute, 10 minutes or hour, and a schematic map of the base around the bot.
+It polls both every 15 seconds through the read-only `InspectProduction` and
+`InspectMap` EYG effects, so it needs `FACTORIO_RCON_PASSWORD` in the
+launcher's environment. The launch form remembers the objective, rounds, and bot you last started with
 (in `tmp/effectorio-dashboard/last-launch.json`), so you can refine the previous
 objective instead of retyping it.
 

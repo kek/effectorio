@@ -528,6 +528,32 @@ local function run()
     reject('invalid_recipe', 'set_recipe', recipe_args(e, 'copper-cable'))
     selected(e, 'iron-gear-wheel')
   end)
+  test('production-and-map-overview', function()
+    -- Flows commit at the end of the tick; production-flow-statistics reads them later.
+    local stats = game.forces.player.get_item_production_statistics(game.surfaces.nauvis)
+    stats.on_flow('iron-plate', 60); stats.on_flow('iron-plate', -20)
+    local production = ok('inspect_production', {window = '1m'})
+    eq(production.window, '1m'); eq(production.ticks, 3600)
+    for _, item in ipairs(production.items) do
+      assert(item.produced >= 0 and item.consumed >= 0 and item.produced + item.consumed > 0)
+    end
+    for _, window in ipairs{'10m', '1h'} do eq(ok('inspect_production', {window = window}).window, window) end
+    -- The typed host rejects these before Lua, so they are checked natively only.
+    local function native_reject(method, args)
+      local response = remote.call('bot', 'request', {method = method, args = args, bot = 'default'})
+      eq(response.ok, false); eq(response.error.code, 'invalid_argument')
+    end
+    native_reject('inspect_production', {window = '5m'})
+    local map = ok('inspect_map', {radius = 16})
+    eq(map.cell, 1); eq(#map.rows, 32); eq(#map.rows[1], 32)
+    local function at(p)
+      local row = map.rows[math.floor(p.y) - map.y + 1]
+      local x = math.floor(p.x) - map.x + 1
+      return row:sub(x, x)
+    end
+    eq(at(actor.position), '@'); eq(at(chest.position), 'c'); eq(at(assembler2.position), 'm')
+    native_reject('inspect_map', {radius = 129})
+  end)
 end
 
 local mining, mining_index = nil, 0
@@ -595,6 +621,13 @@ script.on_event(defines.events.on_tick, function()
         eq(terminal.data.status,'cancelled')
         combat.cancel_target.destroy()
         completed[#completed+1]='native-character-combat'
+        test('production-flow-statistics', function()
+          for _, window in ipairs{'1m', '10m', '1h'} do
+            local items = ok('inspect_production', {window = window}).items
+            eq(#items, 1); eq(items[1].name, 'iron-plate')
+            eq(items[1].produced, 60); eq(items[1].consumed, 20)
+          end
+        end)
         return true
       end
       local response = remote.call('bot','request',{method='action',args={id=combat.response.data.id},bot='default'})

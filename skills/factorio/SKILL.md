@@ -335,7 +335,10 @@ moving on, and size each step by the calculation formulas in the reference.
   extraction through processing and transport to consumption, including fuel and
   power supply. Manually stocked buffers are temporary construction aids, not
   completion. Verify replenishment and fresh output without further bot deliveries;
-  research progress alone can come from buffered stock.
+  research progress alone can come from buffered stock. Measure throughput with
+  `InspectProduction` (made and used per window, force-wide) rather than by
+  sampling machines across several `Wait`s, and use `InspectMap` for a coarse
+  layout of the base before planning where to build.
 - Resolve recoverable syntax, argument, navigation and inspection errors by
   inspecting confirmed state and adapting the plan. Distinguish an invalid program
   or argument from a missing capability. Report a capability blocker with the

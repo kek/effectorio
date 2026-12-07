@@ -2,7 +2,7 @@ defmodule Effectorio.Web do
   @moduledoc "Supervision tree for the opt-in local factory dashboard."
   use Supervisor
 
-  alias Effectorio.Web.{Endpoint, Factory, PubSub}
+  alias Effectorio.Web.{Endpoint, Factory, Overview, PubSub}
 
   def start_link(opts \\ []), do: Supervisor.start_link(__MODULE__, opts)
 
@@ -21,7 +21,13 @@ defmodule Effectorio.Web do
     ]
 
     Supervisor.init(
-      [{Phoenix.PubSub, name: PubSub}, {Factory, opts}, {Endpoint, endpoint}],
+      [
+        {Phoenix.PubSub, name: PubSub},
+        {Factory, opts},
+        {Endpoint, endpoint},
+        {Task.Supervisor, name: Effectorio.Web.Tasks},
+        {Overview, Keyword.get(opts, :overview, [])}
+      ],
       strategy: :rest_for_one
     )
   end

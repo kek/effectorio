@@ -53,6 +53,22 @@ defmodule Effectorio.Eyg.Expansion do
           record(radius: int),
           record(tick: int, tiles: list(record(name: text, x: int, y: int)), truncated: bool)
         ),
+      "InspectProduction" =>
+        contract(
+          record(window: text),
+          record(
+            tick: int,
+            window: text,
+            ticks: int,
+            items: list(record(name: text, produced: int, consumed: int)),
+            truncated: bool
+          )
+        ),
+      "InspectMap" =>
+        contract(
+          record(radius: int),
+          record(tick: int, x: int, y: int, cell: int, rows: list(text), truncated: bool)
+        ),
       "InspectTechnology" =>
         contract(
           record(name: text),
@@ -196,6 +212,46 @@ defmodule Effectorio.Eyg.Expansion do
        }}
     end
   end
+
+  def handle("InspectProduction", %{"window" => window}, call, _)
+      when window in ["1m", "10m", "1h"] do
+    with {:ok, r} <- invoke(call, :inspect_production, %{"window" => window}) do
+      d = r["data"]
+
+      {:ok,
+       %{
+         "tick" => r["tick"],
+         "window" => d["window"],
+         "ticks" => d["ticks"],
+         "truncated" => d["truncated"] == true,
+         "items" =>
+           Enum.map(collection(d["items"]), fn i ->
+             %{"name" => i["name"], "produced" => i["produced"], "consumed" => i["consumed"]}
+           end)
+       }}
+    end
+  end
+
+  def handle("InspectProduction", _, _, _), do: {:error, "window must be 1m, 10m or 1h"}
+
+  def handle("InspectMap", %{"radius" => radius}, call, _)
+      when is_integer(radius) and radius in 8..128 do
+    with {:ok, r} <- invoke(call, :inspect_map, %{"radius" => radius}) do
+      d = r["data"]
+
+      {:ok,
+       %{
+         "tick" => r["tick"],
+         "x" => d["x"],
+         "y" => d["y"],
+         "cell" => d["cell"],
+         "rows" => collection(d["rows"]),
+         "truncated" => d["truncated"] == true
+       }}
+    end
+  end
+
+  def handle("InspectMap", _, _, _), do: {:error, "radius must be an integer 8..128"}
 
   def handle("InspectTechnology", %{"name" => name}, call, _) do
     with :ok <- name(name), {:ok, r} <- invoke(call, :inspect_technology, %{"name" => name}) do

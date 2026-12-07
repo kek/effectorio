@@ -8,7 +8,8 @@ defmodule Effectorio.Eyg.Adapter do
 
   @read_only_effects ~w(InspectCombat InspectEquipment DescribeEffect Inspect InspectBot
     InspectEntity InspectResources InspectAction InspectSimulation InspectRecipe InspectArea
-    InspectTransport InspectWater InspectTechnology InspectMachine Wait ReadNotes)
+    InspectTransport InspectWater InspectTechnology InspectMachine InspectProduction InspectMap Wait
+    ReadNotes)
   # Deliberately enumerated: adding a host effect never silently grants it here.
   @effects @read_only_effects ++ ~w(Attack Equip Craft WalkTo Mine Rotate Build Transfer
     TransferQuality Stop Research SetChestLimit BuildUnderground SetRecipe ConnectPower

@@ -116,6 +116,24 @@ defmodule Effectorio.TestHeadless do
     """
   end
 
+  def replay_source("InspectProduction") do
+    """
+    match perform InspectProduction(input.request) {
+      Ok(s) -> {{accepted: True({}), window: s.window, ticks: s.ticks, items: s.items, error: ""}}
+      Error(e) -> {{accepted: False({}), window: "", ticks: 0, items: [], error: e}}
+    }
+    """
+  end
+
+  def replay_source("InspectMap") do
+    """
+    match perform InspectMap(input.request) {
+      Ok(s) -> {{accepted: True({}), x: s.x, y: s.y, cell: s.cell, rows: s.rows, error: ""}}
+      Error(e) -> {{accepted: False({}), x: 0, y: 0, cell: 0, rows: [], error: e}}
+    }
+    """
+  end
+
   def replay_source("InspectEntity"), do: observation_source("InspectEntity", "entity")
   def replay_source("InspectMachine"), do: observation_source("InspectMachine", "machine")
 

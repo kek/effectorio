@@ -15,6 +15,8 @@ graphical client's installation or connectivity.
 | `InspectWater` | `{radius}` | Up to 200 generated water-collision tiles within 1–64 tiles of the bot, plus truncation. A truncated result does not identify the globally nearest shore. |
 | `InspectTechnology` | `{name}` | Enabled/researched state, prerequisites, science ingredients/cost, current progress and normal craft/mining trigger requirements. |
 | `InspectMachine` | `{name,position}` | Health, status, recipe, energy/network, separate input/output/fuel/ammo/storage/module inventories and fluid amounts/temperatures. All entity qualities accepted, with ambiguity rejection. Friendly inventories only; known generated position within 64 tiles of the bot. |
+| `InspectProduction` | `{window}` | Force-wide item counts produced and consumed in the last `"1m"`, `"10m"` or `"1h"`, from Factorio's production statistics. Returns `{tick,window,ticks,items:[{name,produced,consumed}],truncated}`, busiest first, at most 64 items. Divide by `ticks/3600` for a per-minute rate. |
+| `InspectMap` | `{radius}` | Schematic of the area within 8–128 tiles of the bot: `{tick,x,y,cell,rows,truncated}`. Each row is a string of one character per `cell`-tile square from `x,y`, at most 64×64 cells, showing the highest-priority content: `e` enemy, `@` bot, `m` machine, `d` drill, `p` power, `t` defense, `i` inserter, `c` chest, `b` belt, `f` pipe, `o` other own entity, `r` ore, `w` water, `.` empty. |
 
 Input positions use integer half tiles. Entity observations use thousandths;
 fluids, temperature, research progress and health also use integer thousandths.
@@ -189,7 +191,7 @@ items, never replay completed crafting or replace lost inventory through grants.
 Read-only inspections do not need a living character. Without one,
 `InspectArea`, `InspectCombat`, `InspectResources`, `InspectEntity`,
 `InspectMachine`, `InspectTransport`, `InspectWater`, `InspectTechnology`,
-`InspectRecipe` and `Wait` observe from where the character was last seen, or
+`InspectProduction`, `InspectMap`, `InspectRecipe` and `Wait` observe from where the character was last seen, or
 from the player force's spawn position if it was never seen. The `no_character`
 error names that position. Ranges stay 64 tiles from it. `InspectCombat` then
 reports zero health, no gun and `can_shoot: false`. `InspectBot`, equipment and

@@ -8,6 +8,33 @@ defmodule Effectorio.ExpansionTest do
     Eyg.run(nil, code, Keyword.merge([effects: effects, call: call], extra))
   end
 
+  test "production and map overviews are typed and bounded" do
+    call = fn
+      :inspect_production, %{"window" => "10m"} ->
+        ok(%{
+          "window" => "10m",
+          "ticks" => 36_000,
+          "truncated" => false,
+          "items" => [%{"name" => "iron-plate", "produced" => 1100, "consumed" => 1000}]
+        })
+
+      :inspect_map, %{"radius" => 64} ->
+        ok(%{"x" => -64, "y" => -64, "cell" => 2, "rows" => ["m@", "rw"], "truncated" => false})
+    end
+
+    code = """
+    let p = match perform InspectProduction({window: "10m"}) { Ok(s) -> {!list_fold(s.items, 0, (i, n) -> {!int_add(n, i.produced)})} Error(_) -> {0} }
+    let m = match perform InspectMap({radius: 64}) { Ok(s) -> {s.rows} Error(_) -> {[]} }
+    {p: p, m: m}
+    """
+
+    assert {:ok, %{"ok" => true, "value" => %{"p" => 1100, "m" => ["m@", "rw"]}}, _} =
+             run(code, ["InspectProduction", "InspectMap"], call)
+
+    assert {:error, _} = Eyg.handle("InspectProduction", %{"window" => "5m"}, call, nil)
+    assert {:error, _} = Eyg.handle("InspectMap", %{"radius" => 129}, call, nil)
+  end
+
   test "area inspection converts half tiles, bounds queries, and reports observed terrain" do
     call = fn :inspect_area, %{"position" => %{"x" => 1.5, "y" => -2.0}, "radius" => 1} ->
       ok(%{

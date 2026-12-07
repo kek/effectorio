@@ -836,10 +836,12 @@ function methods.connect_power(args)
   return {connected = true}
 end
 
-require("expansion").register(methods, {
+local module_context = {
   character = character, observer = observer, idle = idle, check = check, integer = integer,
   position = position, distance = distance, contents = contents, status_names = status_names
-})
+}
+require("expansion").register(methods, module_context)
+require("overview").register(methods, module_context)
 
 script.on_init(function() state() end)
 script.on_configuration_changed(function()

@@ -2,13 +2,16 @@ defmodule Effectorio.Web.FactoryLive do
   use Phoenix.LiveView
 
   alias Effectorio.{Bot, Pi.Controller}
-  alias Effectorio.Web.{Factory, Trace}
+  alias Effectorio.Web.{Factory, Overview, Trace}
 
   @inactive [:stopped, :complete, :blocked]
 
   @impl true
   def mount(_params, _session, socket) do
-    if connected?(socket), do: Factory.subscribe()
+    if connected?(socket) do
+      Factory.subscribe()
+      Overview.subscribe()
+    end
 
     socket =
       assign(socket,
@@ -24,7 +27,9 @@ defmodule Effectorio.Web.FactoryLive do
         detail: nil,
         tab: :result,
         trace: :unavailable,
-        tools: []
+        tools: [],
+        overview: Overview.snapshot(),
+        window: "10m"
       )
 
     {:ok, refresh(socket)}
@@ -32,6 +37,9 @@ defmodule Effectorio.Web.FactoryLive do
 
   @impl true
   def handle_info(:factory_updated, socket), do: {:noreply, refresh(socket)}
+
+  def handle_info(:overview_updated, socket),
+    do: {:noreply, assign(socket, :overview, Overview.snapshot())}
 
   @impl true
   def handle_event("edit", %{"run" => form}, socket),
@@ -86,6 +94,12 @@ defmodule Effectorio.Web.FactoryLive do
       _ ->
         {:noreply, socket}
     end
+  end
+
+  def handle_event("window", %{"window" => window}, socket) do
+    if window in Overview.windows(),
+      do: {:noreply, assign(socket, :window, window)},
+      else: {:noreply, socket}
   end
 
   def handle_event("tab", %{"name" => tab}, socket) when tab in ["result", "program", "trace"] do
@@ -195,6 +209,68 @@ defmodule Effectorio.Web.FactoryLive do
   defp duration(ms), do: "#{Float.round(ms / 1_000, 1)} s"
   defp purpose(tool), do: tool.purpose || "EYG program"
 
+  defp production(overview, window), do: Map.get(overview.production, window)
+
+  defp per_minute(count, ticks) when ticks > 0, do: count * 3600 / ticks
+  defp per_minute(_, _), do: 0
+
+  defp rate(value) when value == 0, do: "0"
+  defp rate(value) when abs(value) < 10, do: :erlang.float_to_binary(value / 1, decimals: 1)
+  defp rate(value), do: value |> round() |> Integer.to_string()
+
+  defp net(item, ticks) do
+    value = per_minute(item["produced"] - item["consumed"], ticks)
+    if value > 0, do: "+" <> rate(value), else: rate(value)
+  end
+
+  defp net_tone(%{"produced" => p, "consumed" => c}) when p > c, do: "good-text"
+  defp net_tone(%{"produced" => p, "consumed" => c}) when p < c, do: "error-text"
+  defp net_tone(_), do: "quiet"
+
+  defp item_label(name), do: name |> String.replace("-", " ") |> String.capitalize()
+
+  @map_legend [
+    {"m", "Machines", "#8ee3c1"},
+    {"d", "Drills", "#c79a62"},
+    {"p", "Power", "#ff9f43"},
+    {"b", "Belts", "#e8d36a"},
+    {"i", "Inserters", "#7fb3ff"},
+    {"c", "Chests", "#a8806a"},
+    {"f", "Pipes", "#6fb7ad"},
+    {"t", "Defense", "#e58bd6"},
+    {"o", "Other", "#64727f"},
+    {"r", "Ore", "#3c4a40"},
+    {"w", "Water", "#244f75"},
+    {"e", "Enemies", "#ff5c5c"},
+    {"@", "Bot", "#ffffff"}
+  ]
+  @map_colors Map.new(@map_legend, fn {symbol, _, color} -> {symbol, color} end)
+  defp map_legend, do: @map_legend
+
+  defp map_box(rows) do
+    width = rows |> Enum.map(&String.length/1) |> Enum.max(fn -> 1 end)
+    "0 0 #{width} #{max(length(rows), 1)}"
+  end
+
+  # One rectangle per horizontal run of equal cells keeps the SVG small.
+  defp map_runs(rows) do
+    for {row, y} <- Enum.with_index(rows),
+        {symbol, x, length} <- runs(row),
+        color = Map.get(@map_colors, symbol),
+        color != nil,
+        do: %{x: x, y: y, width: length, color: color}
+  end
+
+  defp runs(row) do
+    row
+    |> String.graphemes()
+    |> Enum.chunk_by(& &1)
+    |> Enum.map_reduce(0, fn [symbol | _] = run, x ->
+      {{symbol, x, length(run)}, x + length(run)}
+    end)
+    |> elem(0)
+  end
+
   @impl true
   def render(assigns) do
     ~H"""
@@ -270,6 +346,60 @@ defmodule Effectorio.Web.FactoryLive do
         <div class="metric"><dt>EYG calls</dt><dd>{metric(@view, :tool_count, 0)}</dd></div>
         <div class="metric"><dt>EYG errors</dt><dd class={metric(@view, :failed_tools, 0) > 0 && "error-text"}>{metric(@view, :failed_tools, 0)}</dd></div>
       </dl>
+
+      <div class="overview">
+        <section class="panel production" aria-labelledby="production-title">
+          <div class="panel-header">
+            <h2 id="production-title">Production</h2>
+            <div class="segmented" aria-label="Statistics window">
+              <button :for={window <- Overview.windows()} type="button" phx-click="window" phx-value-window={window}
+                aria-pressed={to_string(@window == window)}>{window}</button>
+            </div>
+          </div>
+          <p :if={@overview.error} class="notice error-text" role="alert">{@overview.error}</p>
+          <%= case production(@overview, @window) do %>
+            <% nil -> %>
+              <p class="empty">Waiting for the first statistics poll.</p>
+            <% %{"items" => []} -> %>
+              <p class="empty">Nothing was produced or consumed in the last {@window}.</p>
+            <% stats -> %>
+              <div class="production-table">
+                <div class="production-row production-head" aria-hidden="true">
+                  <span>Item</span><span>Made/min</span><span>Used/min</span><span>Net/min</span>
+                </div>
+                <div :for={item <- stats["items"]} class="production-row">
+                  <span class="item-name">{item_label(item["name"])}</span>
+                  <span>{rate(per_minute(item["produced"], stats["ticks"]))}</span>
+                  <span>{rate(per_minute(item["consumed"], stats["ticks"]))}</span>
+                  <span class={net_tone(item)}>{net(item, stats["ticks"])}</span>
+                </div>
+              </div>
+              <p :if={stats["truncated"]} class="hint pad">Showing the 64 busiest items.</p>
+          <% end %>
+          <p :if={@overview.updated_at} class="hint pad">Updated {utc(@overview.updated_at)} UTC · refreshes every 15 s</p>
+        </section>
+
+        <section class="panel minimap" aria-labelledby="map-title">
+          <div class="panel-header">
+            <h2 id="map-title">Base map</h2>
+            <span :if={@overview.map} class="quiet mono">
+              {@overview.map["cell"]} tiles/cell · around the bot
+            </span>
+          </div>
+          <%= if @overview.map do %>
+            <svg class="map" viewBox={map_box(@overview.map["rows"])}
+              shape-rendering="crispEdges" role="img" aria-label="Schematic map of the base around the bot">
+              <rect width="100%" height="100%" fill="#11171d" />
+              <rect :for={run <- map_runs(@overview.map["rows"])} x={run.x} y={run.y} width={run.width} height="1" fill={run.color} />
+            </svg>
+            <ul class="legend">
+              <li :for={{_, label, color} <- map_legend()}><i style={"background: #{color}"}></i>{label}</li>
+            </ul>
+          <% else %>
+            <p class="empty">Waiting for the first map poll.</p>
+          <% end %>
+        </section>
+      </div>
 
       <div class="workspace">
         <div class="activity-column">
