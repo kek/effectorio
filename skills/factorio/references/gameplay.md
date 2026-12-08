@@ -23,10 +23,11 @@ material lists or committing to a layout.
 9. Common recipes and ratios
 10. Enemies, pollution and defence
 11. Oil and fluids
-12. Layout patterns
-13. Diagnosing a stalled factory
-14. Space Age
-15. External resources
+12. Robots and logistic networks
+13. Layout patterns
+14. Diagnosing a stalled factory
+15. Space Age
+16. External resources
 
 ## 1. Core mechanics and units
 
@@ -377,7 +378,67 @@ Fluids (2.x):
 - A segment holds one fluid. The game blocks most placements that would join
   different fluids, but not every case.
 
-## 12. Layout patterns
+## 12. Robots and logistic networks
+
+Figures from the installed base game data.
+
+Technologies (all paid in red, green and blue packs per unit):
+
+| Technology | Units | Prerequisites | Unlocks |
+| --- | --- | --- | --- |
+| Robotics | 75 | electric engine, battery | flying robot frame |
+| Construction robotics | 100 | robotics | roboport, passive provider and storage chests, construction robot |
+| Logistic robotics | 250 | robotics | the same buildings, logistic robot, character logistic requests |
+| Logistic system | 500, plus yellow | utility science pack, logistic robotics | active provider, requester and buffer chests |
+
+Recipes:
+
+| Item | Ingredients | Time | Notes |
+| --- | --- | --- | --- |
+| Flying robot frame | 1 electric engine unit + 2 batteries + 1 steel + 3 electronic circuits | 20 s | |
+| Electric engine unit | 1 engine unit + 15 lubricant + 2 electronic circuits | 10 s | Needs a machine with a fluid input. |
+| Lubricant | 10 heavy oil | 1 s | Chemical plant. Heavy oil comes from advanced oil processing. |
+| Battery | 20 sulfuric acid + 1 iron plate + 1 copper plate | 4 s | Chemical plant. |
+| Sulfuric acid | 5 sulfur + 1 iron plate + 100 water | 1 s | Chemical plant. |
+| Construction robot | 1 frame + 2 electronic circuits | | |
+| Logistic robot | 1 frame + 2 advanced circuits | | |
+| Roboport | 45 steel + 45 gears + 45 advanced circuits | 5 s | |
+| Passive provider or storage chest | 1 steel chest + 3 electronic circuits + 1 advanced circuit | | |
+
+Roboport (4×4):
+
+- Logistic area radius 25 (a 50×50 square); construction area radius 55
+  (110×110). Roboports whose logistic areas touch or overlap form one network.
+- 7 robot slots and 7 material slots (repair packs).
+- Draws 50 kW idle and up to 5 MW in total, with a 100 MJ buffer, and charges
+  robots at 500 kW per charging port. A network without power cannot recharge
+  its robots.
+
+Robots:
+
+| Robot | Speed | Battery | Payload |
+| --- | --- | --- | --- |
+| Construction | 0.06 tiles/tick (3.6 tiles/s) | 3 MJ | 1 |
+| Logistic | 0.05 tiles/tick (3 tiles/s) | 1.5 MJ | 1 |
+
+- Moving costs 5 kJ per tile plus a small idle drain. A robot returns to charge
+  below 20 % energy; one that runs empty flies at 20 % speed.
+- Construction robots build entity ghosts, remove entities marked for
+  deconstruction and repair damaged entities, within the construction area.
+  A ghost is built only if its item is stored in the network (storage or
+  provider chests); removed entities and their contents go to storage chests.
+  Repairs use repair packs from the roboports' material slots.
+- Logistic robots carry items from provider and storage chests to requests:
+  requester and buffer chests, and a character standing inside the logistic
+  area that has requests set.
+- Passive provider chests offer their contents to the network. Storage chests
+  receive items robots put away. Active providers push their contents out,
+  requesters pull their requests in, and buffers hold requested items for
+  other requests.
+- Network totals count robots resting in roboports. A network with robots but
+  no stored materials, power or coverage of the target does no work.
+
+## 13. Layout patterns
 
 - **Main bus**: parallel belts of plates and intermediates through the base;
   production rows branch off with splitters. Leave gaps for poles and
@@ -391,7 +452,7 @@ Fluids (2.x):
 - Build a pilot (one drill, one furnace, one inserter) to confirm directions and
   connections before copying the pattern.
 
-## 13. Diagnosing a stalled factory
+## 14. Diagnosing a stalled factory
 
 Causes, from the most global to the most local, as seen in fresh inspections:
 
@@ -410,7 +471,7 @@ Causes, from the most global to the most local, as seen in fresh inspections:
 A failure upstream shows up as symptoms in every machine downstream of it, so
 downstream symptoms often clear once the first failure in the chain is fixed.
 
-## 14. Space Age
+## 15. Space Age
 
 - **Space platforms**: built from rocket-launched materials, travel between
   planets, and process asteroids. Space science is made on a platform.
@@ -437,7 +498,7 @@ downstream symptoms often clear once the first failure in the chain is fixed.
   recipe has a 25 % chance to survive itself).
 - Turbo belts, stack inserters and elevated rails are available.
 
-## 15. External resources
+## 16. External resources
 
 - Official wiki: <https://wiki.factorio.com> — mechanics and stats, updated for
   2.x and Space Age.

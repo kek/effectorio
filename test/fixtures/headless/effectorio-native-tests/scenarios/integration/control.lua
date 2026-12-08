@@ -528,6 +528,50 @@ local function run()
     reject('invalid_recipe', 'set_recipe', recipe_args(e, 'copper-cable'))
     selected(e, 'iron-gear-wheel')
   end)
+  test('robot-logistics-and-construction', function()
+    local surface, force = actor.surface, actor.force
+    force.technologies['logistic-robotics'].researched = true
+    local roboport = assert(surface.create_entity{name = 'roboport', position = {-6, -6}, force = force})
+    local requester = assert(surface.create_entity{name = 'requester-chest', position = {6.5, -3.5}, force = force})
+    local crate = assert(surface.create_entity{name = 'wooden-chest', position = {8.5, -6.5}, force = force})
+    empty_items()
+    carried.insert{name = 'construction-robot', count = 10}
+    carried.insert{name = 'repair-pack', count = 20}
+    local function give(item, count, inventory_name)
+      return ok('transfer', {entity = 'roboport', position = roboport.position, inventory = inventory_name,
+        direction = 'give', item = item, count = count})
+    end
+    eq(give('construction-robot', 10, 'robots').count, 10)
+    eq(give('repair-pack', 20, 'materials').count, 20)
+    local machine = ok('inspect_machine', {name = 'roboport', position = roboport.position})
+    eq(machine.inventory[1].name, 'construction-robot'); eq(machine.ammo[1].name, 'repair-pack')
+
+    local bot = ok('set_bot_requests', {requests = {{item = 'iron-plate', count = 10}}})
+    eq(#bot.requests, 1); eq(bot.requests[1].item, 'iron-plate'); eq(bot.requests[1].count, 10)
+    local chest = ok('set_chest_requests', {name = 'requester-chest', position = requester.position,
+      requests = {{item = 'copper-plate', count = 30}, {item = 'iron-gear-wheel', count = 5}}})
+    eq(#chest.requests, 2); eq(chest.requests[2].item, 'iron-gear-wheel')
+    eq(requester.get_requester_point().get_section(1).get_slot(1).min, 30)
+    reject('invalid_target', 'set_chest_requests', {name = 'wooden-chest', position = crate.position,
+      requests = {{item = 'iron-plate', count = 1}}})
+
+    local network = ok('inspect_logistics', {position = roboport.position})
+    eq(network.covered, true); eq(network.roboports, 1); eq(network.construction_robots, 10)
+    eq(#network.requests, 1); eq(network.requests[1].item, 'iron-plate')
+    eq(ok('inspect_logistics', {position = {x = 40, y = 40}}).covered, false)
+
+    local ghost = ok('place_ghost', {name = 'iron-chest', position = {x = -3.5, y = -9.5}, direction = 'north'})
+    eq(ghost.name, 'iron-chest')
+    local ghosts = surface.find_entities_filtered{name = 'entity-ghost', position = {-3.5, -9.5}}
+    eq(#ghosts, 1); eq(ghosts[1].ghost_name, 'iron-chest')
+    reject('blocked', 'place_ghost', {name = 'iron-chest', position = roboport.position, direction = 'north'})
+
+    eq(ok('order_deconstruction', {name = 'wooden-chest', position = crate.position, cancel = false}).marked, true)
+    assert(crate.to_be_deconstructed())
+    eq(ok('order_deconstruction', {name = 'wooden-chest', position = crate.position, cancel = true}).marked, false)
+    ghosts[1].destroy(); roboport.destroy(); requester.destroy(); crate.destroy()
+    empty_items()
+  end)
   test('production-and-map-overview', function()
     -- Flows commit at the end of the tick; production-flow-statistics reads them later.
     local stats = game.forces.player.get_item_production_statistics(game.surfaces.nauvis)

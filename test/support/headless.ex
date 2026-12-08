@@ -134,6 +134,44 @@ defmodule Effectorio.TestHeadless do
     """
   end
 
+  def replay_source(effect) when effect in ["SetBotRequests", "SetChestRequests"] do
+    """
+    match perform #{effect}(input.request) {
+      Ok(s) -> {{accepted: True({}), requests: s.requests, error: ""}}
+      Error(e) -> {{accepted: False({}), requests: [], error: e}}
+    }
+    """
+  end
+
+  def replay_source("InspectLogistics") do
+    """
+    match perform InspectLogistics(input.request) {
+      Ok(s) -> {{accepted: True({}), covered: s.covered, roboports: s.roboports,
+        construction_robots: s.construction_robots, logistic_robots: s.logistic_robots, error: ""}}
+      Error(e) -> {{accepted: False({}), covered: False({}), roboports: 0,
+        construction_robots: 0, logistic_robots: 0, error: e}}
+    }
+    """
+  end
+
+  def replay_source("PlaceGhost") do
+    """
+    match perform PlaceGhost(input.request) {
+      Ok(s) -> {{accepted: True({}), name: s.name, x_milli: s.x_milli, marked: False({}), error: ""}}
+      Error(e) -> {{accepted: False({}), name: "", x_milli: 0, marked: False({}), error: e}}
+    }
+    """
+  end
+
+  def replay_source("OrderDeconstruction") do
+    """
+    match perform OrderDeconstruction(input.request) {
+      Ok(s) -> {{accepted: True({}), name: s.name, x_milli: s.x_milli, marked: s.marked, error: ""}}
+      Error(e) -> {{accepted: False({}), name: "", x_milli: 0, marked: False({}), error: e}}
+    }
+    """
+  end
+
   def replay_source("InspectEntity"), do: observation_source("InspectEntity", "entity")
   def replay_source("InspectMachine"), do: observation_source("InspectMachine", "machine")
 

@@ -661,6 +661,8 @@ local function inventory(e, name)
   if name == "input" and (e.type == "furnace" or e.type == "assembling-machine") then return e.get_inventory(defines.inventory.crafter_input) end
   if name == "input" and e.type == "lab" then return e.get_inventory(defines.inventory.lab_input) end
   if name == "ammo" and e.type == "ammo-turret" then return e.get_inventory(defines.inventory.turret_ammo) end
+  if name == "robots" and e.type == "roboport" then return e.get_inventory(defines.inventory.roboport_robot) end
+  if name == "materials" and e.type == "roboport" then return e.get_inventory(defines.inventory.roboport_material) end
   if name == "main" and npc_corpse(e) then return e.get_inventory(defines.inventory.character_corpse) end
   if name == "main" and (e.type == "container" or e.type == "logistic-container" or e.type == "character") then
     return e.type == "character" and e.get_main_inventory() or e.get_inventory(defines.inventory.chest)
@@ -842,6 +844,7 @@ local module_context = {
 }
 require("expansion").register(methods, module_context)
 require("overview").register(methods, module_context)
+require("robots").register(methods, module_context)
 
 script.on_init(function() state() end)
 script.on_configuration_changed(function()

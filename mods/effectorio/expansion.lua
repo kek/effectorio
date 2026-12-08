@@ -263,6 +263,11 @@ function M.register(methods, ctx)
       out.input = bounded_contents(inventory(e, 'lab_input'))
     end
     if e.type == 'ammo-turret' then out.ammo = bounded_contents(inventory(e, 'turret_ammo')) end
+    -- Roboports: robots in inventory, repair packs in ammo (their material slots).
+    if e.type == 'roboport' then
+      out.inventory = bounded_contents(inventory(e, 'roboport_robot'))
+      out.ammo = bounded_contents(inventory(e, 'roboport_material'))
+    end
     if e.type == 'container' or e.type == 'logistic-container' then
       out.inventory = bounded_contents(inventory(e, 'chest'))
     end

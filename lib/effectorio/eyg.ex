@@ -651,7 +651,16 @@ defmodule Effectorio.Eyg do
          :ok <- item(item),
          :ok <- item(entity),
          true <-
-           inventory in ["fuel", "output", "input", "main", "ammo", "modules"] and
+           inventory in [
+             "fuel",
+             "output",
+             "input",
+             "main",
+             "ammo",
+             "modules",
+             "robots",
+             "materials"
+           ] and
              direction in ["take", "give"],
          {:ok, response} <-
            invoke(

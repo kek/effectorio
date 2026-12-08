@@ -15,6 +15,7 @@ graphical client's installation or connectivity.
 | `InspectWater` | `{radius}` | Up to 200 generated water-collision tiles within 1–64 tiles of the bot, plus truncation. A truncated result does not identify the globally nearest shore. |
 | `InspectTechnology` | `{name}` | Enabled/researched state, prerequisites, science ingredients/cost, current progress and normal craft/mining trigger requirements. |
 | `InspectMachine` | `{name,position}` | Health, status, recipe, energy/network, separate input/output/fuel/ammo/storage/module inventories and fluid amounts/temperatures. All entity qualities accepted, with ambiguity rejection. Friendly inventories only; known generated position within 64 tiles of the bot. |
+| `InspectLogistics` | `{position}` | The robot network covering a point within 64 tiles: `{tick,covered,roboports,construction_robots,construction_available,logistic_robots,logistic_available,items,truncated,requests}`. Robot totals include robots in roboports. `items` lists up to 32 stored stacks, largest first. `requests` are the bot's own. Works without a character. |
 | `InspectProduction` | `{window}` | Force-wide item counts produced and consumed in the last `"1m"`, `"10m"` or `"1h"`, from Factorio's production statistics. Returns `{tick,window,ticks,items:[{name,produced,consumed}],truncated}`, busiest first, at most 64 items. Divide by `ticks/3600` for a per-minute rate. |
 | `InspectMap` | `{radius}` | Schematic of the area within 8–128 tiles of the bot: `{tick,x,y,cell,rows,truncated}`. Each row is a string of one character per `cell`-tile square from `x,y`, at most 64×64 cells, showing the highest-priority content: `e` enemy, `@` bot, `m` machine, `d` drill, `p` power, `t` defense, `i` inserter, `c` chest, `b` belt, `f` pipe, `o` other own entity, `r` ore, `w` water, `.` empty. |
 
@@ -216,3 +217,18 @@ Lua tests use isolated mocks; Elixir tests use fake calls and the real in-VM EYG
 evaluator. They do not grant fixtures in the playing world. Live construction
 and verification used the headless server through typed EYG, with exclusive
 traces and original program sources retained under ignored `tmp/expansion/`.
+
+## Robot effects
+
+| Effect | Arguments | Behavior |
+|---|---|---|
+| `SetBotRequests` | `{requests:[{item,count}]}` | Replaces the bot's own logistic requests (at most 20; `[]` clears them) and returns the applied list. Requires the force's character logistic requests, which the logistic robotics technology enables. |
+| `SetChestRequests` | `{name,position,requests}` | Same for a friendly requester or buffer chest within 64 tiles. Other chests are rejected. |
+| `PlaceGhost` | `{name,position,direction}` | Places an entity ghost within 64 tiles, as a player would, if the game allows a manual ghost there. Construction robots build it from network materials. Returns the snapped position. |
+| `OrderDeconstruction` | `{name,position,cancel}` | Marks (or with `cancel: true` unmarks) an own entity, tree or rock for removal by construction robots. Returns whether it is now marked. |
+
+`Transfer` and `TransferQuality` also accept inventory `robots` and `materials`
+on a roboport, for its robot and repair-pack slots, and `InspectMachine` reports
+a roboport's robots under `inventory` and its repair packs under `ammo`. These
+effects need a living character, except `InspectLogistics`. The headless suite
+checks them against the engine, including request read-back and ghost creation.

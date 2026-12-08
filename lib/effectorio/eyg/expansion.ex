@@ -53,6 +53,42 @@ defmodule Effectorio.Eyg.Expansion do
           record(radius: int),
           record(tick: int, tiles: list(record(name: text, x: int, y: int)), truncated: bool)
         ),
+      "SetBotRequests" =>
+        contract(
+          record(requests: list(record(item: text, count: int))),
+          record(tick: int, requests: list(record(item: text, count: int)))
+        ),
+      "SetChestRequests" =>
+        contract(
+          record(name: text, position: position, requests: list(record(item: text, count: int))),
+          record(tick: int, requests: list(record(item: text, count: int)))
+        ),
+      "InspectLogistics" =>
+        contract(
+          record(position: position),
+          record(
+            tick: int,
+            covered: bool,
+            roboports: int,
+            construction_robots: int,
+            construction_available: int,
+            logistic_robots: int,
+            logistic_available: int,
+            items: list(stack),
+            truncated: bool,
+            requests: list(record(item: text, count: int))
+          )
+        ),
+      "PlaceGhost" =>
+        contract(
+          record(name: text, position: position, direction: text),
+          record(tick: int, name: text, x_milli: int, y_milli: int)
+        ),
+      "OrderDeconstruction" =>
+        contract(
+          record(name: text, position: position, cancel: bool),
+          record(tick: int, name: text, x_milli: int, y_milli: int, marked: bool)
+        ),
       "InspectProduction" =>
         contract(
           record(window: text),
@@ -210,6 +246,86 @@ defmodule Effectorio.Eyg.Expansion do
              }
            end)
        }}
+    end
+  end
+
+  def handle("SetBotRequests", %{"requests" => requests}, call, _) do
+    with {:ok, requests} <- requests(requests),
+         {:ok, r} <- invoke(call, :set_bot_requests, %{"requests" => requests}) do
+      {:ok, %{"tick" => r["tick"], "requests" => request_list(r["data"]["requests"])}}
+    end
+  end
+
+  def handle(
+        "SetChestRequests",
+        %{"name" => name, "position" => pos, "requests" => requests},
+        call,
+        _
+      ) do
+    with :ok <- name(name),
+         {:ok, pos} <- position(pos),
+         {:ok, requests} <- requests(requests),
+         {:ok, r} <-
+           invoke(call, :set_chest_requests, %{
+             "name" => name,
+             "position" => pos,
+             "requests" => requests
+           }) do
+      {:ok, %{"tick" => r["tick"], "requests" => request_list(r["data"]["requests"])}}
+    end
+  end
+
+  def handle("InspectLogistics", %{"position" => pos}, call, _) do
+    with {:ok, pos} <- position(pos),
+         {:ok, r} <- invoke(call, :inspect_logistics, %{"position" => pos}) do
+      d = r["data"]
+
+      {:ok,
+       %{
+         "tick" => r["tick"],
+         "covered" => d["covered"] == true,
+         "roboports" => d["roboports"] || 0,
+         "construction_robots" => d["construction_robots"] || 0,
+         "construction_available" => d["construction_available"] || 0,
+         "logistic_robots" => d["logistic_robots"] || 0,
+         "logistic_available" => d["logistic_available"] || 0,
+         "items" => stacks(d["items"]),
+         "truncated" => d["truncated"] == true,
+         "requests" => request_list(d["requests"])
+       }}
+    end
+  end
+
+  def handle("PlaceGhost", %{"name" => name, "position" => pos, "direction" => dir}, call, _)
+      when dir in ["north", "east", "south", "west"] do
+    with :ok <- name(name),
+         {:ok, pos} <- position(pos),
+         {:ok, r} <-
+           invoke(call, :place_ghost, %{"name" => name, "position" => pos, "direction" => dir}) do
+      placed(r)
+    end
+  end
+
+  def handle("PlaceGhost", _, _, _),
+    do: {:error, "direction must be north, east, south or west"}
+
+  def handle(
+        "OrderDeconstruction",
+        %{"name" => name, "position" => pos, "cancel" => cancel},
+        call,
+        _
+      )
+      when is_boolean(cancel) do
+    with :ok <- name(name),
+         {:ok, pos} <- position(pos),
+         {:ok, r} <-
+           invoke(call, :order_deconstruction, %{
+             "name" => name,
+             "position" => pos,
+             "cancel" => cancel
+           }) do
+      with {:ok, placed} <- placed(r),
+           do: {:ok, Map.put(placed, "marked", r["data"]["marked"] == true)}
     end
   end
 
@@ -473,5 +589,32 @@ defmodule Effectorio.Eyg.Expansion do
   defp milli(n), do: round((n || 0) * 1000)
   defp collection(n) when is_list(n), do: n
   defp collection(n) when is_nil(n) or n == %{}, do: []
+
+  defp requests(list) when is_list(list) and length(list) <= 20 do
+    if Enum.all?(list, fn r ->
+         is_binary(r["item"]) and byte_size(r["item"]) in 1..100 and is_integer(r["count"]) and
+           r["count"] in 0..100_000
+       end),
+       do: {:ok, Enum.map(list, &Map.take(&1, ["item", "count"]))},
+       else: {:error, "each request needs an item name and a count of 0..100000"}
+  end
+
+  defp requests(_), do: {:error, "requests must be a list of at most 20"}
+
+  defp request_list(n),
+    do: Enum.map(collection(n), &%{"item" => &1["item"], "count" => &1["count"] || 0})
+
+  defp placed(r) do
+    d = r["data"]
+
+    {:ok,
+     %{
+       "tick" => r["tick"],
+       "name" => d["name"],
+       "x_milli" => milli(d["position"]["x"]),
+       "y_milli" => milli(d["position"]["y"])
+     }}
+  end
+
   defp stacks(n), do: Enum.map(collection(n), &Map.take(&1, ["name", "quality", "count"]))
 end

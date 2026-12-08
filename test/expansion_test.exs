@@ -8,6 +8,80 @@ defmodule Effectorio.ExpansionTest do
     Eyg.run(nil, code, Keyword.merge([effects: effects, call: call], extra))
   end
 
+  test "robot effects are typed, validated and convert positions" do
+    call = fn
+      :set_bot_requests, %{"requests" => [%{"item" => "iron-plate", "count" => 50}]} ->
+        ok(%{"requests" => [%{"item" => "iron-plate", "count" => 50}]})
+
+      :set_chest_requests,
+      %{"name" => "requester-chest", "position" => %{"x" => 2.5, "y" => 0.5}} ->
+        ok(%{"requests" => %{}})
+
+      :inspect_logistics, %{"position" => %{"x" => 1.0, "y" => 1.0}} ->
+        ok(%{
+          "covered" => true,
+          "roboports" => 1,
+          "construction_robots" => 10,
+          "construction_available" => 9,
+          "logistic_robots" => 0,
+          "logistic_available" => 0,
+          "items" => [%{"name" => "repair-pack", "quality" => "normal", "count" => 4}],
+          "truncated" => false,
+          "requests" => %{}
+        })
+
+      :place_ghost, %{"name" => "iron-chest", "direction" => "east"} ->
+        ok(%{"name" => "iron-chest", "position" => %{"x" => 6.5, "y" => 6.5}})
+
+      :order_deconstruction, %{"name" => "tree-01", "cancel" => false} ->
+        ok(%{"name" => "tree-01", "position" => %{"x" => 4.25, "y" => 0.5}, "marked" => true})
+    end
+
+    code = """
+    let b = match perform SetBotRequests({requests: [{item: "iron-plate", count: 50}]}) { Ok(s) -> {s.requests} Error(_) -> {[]} }
+    let c = match perform SetChestRequests({name: "requester-chest", position: {x2: 5, y2: 1}, requests: []}) { Ok(s) -> {s.requests} Error(_) -> {[{item: "failed", count: 0}]} }
+    let l = match perform InspectLogistics({position: {x2: 2, y2: 2}}) { Ok(s) -> {s.construction_available} Error(_) -> {0} }
+    let g = match perform PlaceGhost({name: "iron-chest", position: {x2: 12, y2: 12}, direction: "east"}) { Ok(s) -> {s.x_milli} Error(_) -> {0} }
+    let d = match perform OrderDeconstruction({name: "tree-01", position: {x2: 8, y2: 1}, cancel: False({})}) { Ok(s) -> {s.marked} Error(_) -> {False({})} }
+    {b: b, c: c, l: l, g: g, d: d}
+    """
+
+    effects = ~w(SetBotRequests SetChestRequests InspectLogistics PlaceGhost OrderDeconstruction)
+
+    assert {:ok, %{"ok" => true, "value" => value}, _} = run(code, effects, call)
+
+    assert value == %{
+             "b" => [%{"item" => "iron-plate", "count" => 50}],
+             "c" => [],
+             "l" => 9,
+             "g" => 6500,
+             "d" => true
+           }
+
+    many = for i <- 1..21, do: %{"item" => "item-#{i}", "count" => 1}
+    assert {:error, _} = Eyg.handle("SetBotRequests", %{"requests" => many}, call, nil)
+
+    assert {:error, _} =
+             Eyg.handle(
+               "SetBotRequests",
+               %{"requests" => [%{"item" => "x", "count" => -1}]},
+               call,
+               nil
+             )
+
+    assert {:error, _} =
+             Eyg.handle(
+               "PlaceGhost",
+               %{
+                 "name" => "iron-chest",
+                 "position" => %{"x2" => 0, "y2" => 0},
+                 "direction" => "up"
+               },
+               call,
+               nil
+             )
+  end
+
   test "production and map overviews are typed and bounded" do
     call = fn
       :inspect_production, %{"window" => "10m"} ->

@@ -3,7 +3,7 @@ defmodule Effectorio.HeadlessTest do
   alias Effectorio.{Eyg, Server, TestHeadless}
   @moduletag :headless
   @moduletag timeout: 180_000
-  @cases ~w(transport-tiers-qualities-and-modded-prototypes transport-invalid-targets-and-bounds quality-agnostic-entity-and-machine-inspection inspection-privacy-ambiguity-and-range corpse-inspection-privacy-and-proximity exact-quality-and-legacy no-quality-substitution rare-partial-capacity partial-ammunition blueprint-metadata equipped-armor character-equipment-native-transfers damaged-stack logistic-container-inventories machine-module-transfers inventory-permission-guards dry-fluid-capable-assembler-tiers nonempty-input-output-and-modules native-progress-and-recipe-locks fluid-residue-is-preserved unsupported-and-locked-recipes production-and-map-overview fractional-tree-mining native-character-combat production-flow-statistics)
+  @cases ~w(transport-tiers-qualities-and-modded-prototypes transport-invalid-targets-and-bounds quality-agnostic-entity-and-machine-inspection inspection-privacy-ambiguity-and-range corpse-inspection-privacy-and-proximity exact-quality-and-legacy no-quality-substitution rare-partial-capacity partial-ammunition blueprint-metadata equipped-armor character-equipment-native-transfers damaged-stack logistic-container-inventories machine-module-transfers inventory-permission-guards dry-fluid-capable-assembler-tiers nonempty-input-output-and-modules native-progress-and-recipe-locks fluid-residue-is-preserved unsupported-and-locked-recipes robot-logistics-and-construction production-and-map-overview fractional-tree-mining native-character-combat production-flow-statistics)
 
   test "offline engine invariants and captured native receipts conform to typed EYG" do
     project = Path.expand("..", __DIR__)
@@ -185,7 +185,12 @@ defmodule Effectorio.HeadlessTest do
               "inspect_machine",
               "inspect_transport",
               "inspect_production",
-              "inspect_map"
+              "inspect_map",
+              "set_bot_requests",
+              "set_chest_requests",
+              "inspect_logistics",
+              "place_ghost",
+              "order_deconstruction"
             ] do
     effect =
       %{
@@ -199,7 +204,12 @@ defmodule Effectorio.HeadlessTest do
         "inspect_machine" => "InspectMachine",
         "inspect_transport" => "InspectTransport",
         "inspect_production" => "InspectProduction",
-        "inspect_map" => "InspectMap"
+        "inspect_map" => "InspectMap",
+        "set_bot_requests" => "SetBotRequests",
+        "set_chest_requests" => "SetChestRequests",
+        "inspect_logistics" => "InspectLogistics",
+        "place_ghost" => "PlaceGhost",
+        "order_deconstruction" => "OrderDeconstruction"
       }[method]
 
     position = args["position"]
@@ -248,6 +258,19 @@ defmodule Effectorio.HeadlessTest do
         assert value["ticks"] == response["data"]["ticks"]
         native = response["data"]["items"]
         assert value["items"] == if(is_list(native), do: native, else: [])
+
+      method in ["set_bot_requests", "set_chest_requests"] ->
+        native = response["data"]["requests"]
+        assert value["requests"] == if(is_list(native), do: native, else: [])
+
+      method == "inspect_logistics" ->
+        for field <- ["covered", "roboports", "construction_robots", "logistic_robots"],
+            do: assert(value[field] == response["data"][field])
+
+      method in ["place_ghost", "order_deconstruction"] ->
+        assert value["name"] == response["data"]["name"]
+        assert value["x_milli"] == round(response["data"]["position"]["x"] * 1000)
+        assert value["marked"] == (response["data"]["marked"] == true)
 
       method == "inspect_map" ->
         for field <- ["x", "y", "cell", "rows"],
