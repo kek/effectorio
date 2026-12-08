@@ -3,7 +3,7 @@ defmodule Effectorio.HeadlessTest do
   alias Effectorio.{Eyg, Server, TestHeadless}
   @moduletag :headless
   @moduletag timeout: 180_000
-  @cases ~w(transport-tiers-qualities-and-modded-prototypes transport-invalid-targets-and-bounds quality-agnostic-entity-and-machine-inspection inspection-privacy-ambiguity-and-range corpse-inspection-privacy-and-proximity exact-quality-and-legacy no-quality-substitution rare-partial-capacity partial-ammunition blueprint-metadata equipped-armor character-equipment-native-transfers damaged-stack logistic-container-inventories machine-module-transfers inventory-permission-guards dry-fluid-capable-assembler-tiers nonempty-input-output-and-modules native-progress-and-recipe-locks fluid-residue-is-preserved unsupported-and-locked-recipes robot-logistics-and-construction production-and-map-overview fractional-tree-mining native-character-combat production-flow-statistics)
+  @cases ~w(transport-tiers-qualities-and-modded-prototypes transport-invalid-targets-and-bounds quality-agnostic-entity-and-machine-inspection inspection-privacy-ambiguity-and-range corpse-inspection-privacy-and-proximity exact-quality-and-legacy no-quality-substitution rare-partial-capacity partial-ammunition blueprint-metadata equipped-armor character-equipment-native-transfers damaged-stack logistic-container-inventories machine-module-transfers inventory-permission-guards dry-fluid-capable-assembler-tiers nonempty-input-output-and-modules native-progress-and-recipe-locks fluid-residue-is-preserved unsupported-and-locked-recipes robot-logistics-and-construction oil-infrastructure-through-effects production-and-map-overview fractional-tree-mining native-character-combat production-flow-statistics)
 
   test "offline engine invariants and captured native receipts conform to typed EYG" do
     project = Path.expand("..", __DIR__)
@@ -46,7 +46,7 @@ defmodule Effectorio.HeadlessTest do
       receipts =
         TestHeadless.read_jsonl!(Path.join(run.artifacts, "script-output/native-effects.jsonl"))
 
-      assert length(receipts) in 1..256
+      assert length(receipts) in 1..512
 
       replayed =
         Enum.with_index(receipts, 1)
@@ -186,6 +186,7 @@ defmodule Effectorio.HeadlessTest do
               "inspect_transport",
               "inspect_production",
               "inspect_map",
+              "inspect_fluids",
               "set_bot_requests",
               "set_chest_requests",
               "inspect_logistics",
@@ -205,6 +206,7 @@ defmodule Effectorio.HeadlessTest do
         "inspect_transport" => "InspectTransport",
         "inspect_production" => "InspectProduction",
         "inspect_map" => "InspectMap",
+        "inspect_fluids" => "InspectFluids",
         "set_bot_requests" => "SetBotRequests",
         "set_chest_requests" => "SetChestRequests",
         "inspect_logistics" => "InspectLogistics",
@@ -271,6 +273,14 @@ defmodule Effectorio.HeadlessTest do
         assert value["name"] == response["data"]["name"]
         assert value["x_milli"] == round(response["data"]["position"]["x"] * 1000)
         assert value["marked"] == (response["data"]["marked"] == true)
+
+      method == "inspect_fluids" ->
+        assert length(value["entities"]) == length(response["data"]["entities"])
+
+        for {typed, native} <- Enum.zip(value["entities"], response["data"]["entities"]) do
+          assert typed["name"] == native["name"]
+          assert length(typed["fluids"]) == length(List.wrap(native["fluids"]) -- [%{}])
+        end
 
       method == "inspect_map" ->
         for field <- ["x", "y", "cell", "rows"],

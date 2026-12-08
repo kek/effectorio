@@ -100,6 +100,24 @@ defmodule Effectorio.Eyg.Expansion do
             truncated: bool
           )
         ),
+      "InspectFluids" =>
+        contract(
+          record(position: position, radius: int),
+          record(
+            tick: int,
+            entities:
+              list(
+                record(
+                  name: text,
+                  x_milli: int,
+                  y_milli: int,
+                  status: text,
+                  fluids: list(record(name: text, amount_milli: int, temperature_milli: int))
+                )
+              ),
+            truncated: bool
+          )
+        ),
       "InspectMap" =>
         contract(
           record(radius: int),
@@ -350,6 +368,30 @@ defmodule Effectorio.Eyg.Expansion do
 
   def handle("InspectProduction", _, _, _), do: {:error, "window must be 1m, 10m or 1h"}
 
+  def handle("InspectFluids", %{"position" => pos, "radius" => radius}, call, _)
+      when is_integer(radius) and radius in 1..8 do
+    with {:ok, pos} <- position(pos),
+         {:ok, r} <- invoke(call, :inspect_fluids, %{"position" => pos, "radius" => radius}) do
+      {:ok,
+       %{
+         "tick" => r["tick"],
+         "truncated" => r["data"]["truncated"] == true,
+         "entities" =>
+           Enum.map(collection(r["data"]["entities"]), fn e ->
+             %{
+               "name" => e["name"],
+               "x_milli" => milli(e["position"]["x"]),
+               "y_milli" => milli(e["position"]["y"]),
+               "status" => e["status"] || "",
+               "fluids" => fluid_list(e["fluids"])
+             }
+           end)
+       }}
+    end
+  end
+
+  def handle("InspectFluids", _, _, _), do: {:error, "radius must be an integer 1..8"}
+
   def handle("InspectMap", %{"radius" => radius}, call, _)
       when is_integer(radius) and radius in 8..128 do
     with {:ok, r} <- invoke(call, :inspect_map, %{"radius" => radius}) do
@@ -427,14 +469,7 @@ defmodule Effectorio.Eyg.Expansion do
            "ammo" => stacks(m["ammo"]),
            "inventory" => stacks(m["inventory"]),
            "modules" => stacks(m["modules"]),
-           "fluids" =>
-             Enum.map(collection(m["fluids"]), fn f ->
-               %{
-                 "name" => f["name"],
-                 "amount_milli" => milli(f["amount"]),
-                 "temperature_milli" => milli(f["temperature"])
-               }
-             end)
+           "fluids" => fluid_list(m["fluids"])
          }
        }}
     end
@@ -614,6 +649,16 @@ defmodule Effectorio.Eyg.Expansion do
        "x_milli" => milli(d["position"]["x"]),
        "y_milli" => milli(d["position"]["y"])
      }}
+  end
+
+  defp fluid_list(n) do
+    Enum.map(collection(n), fn f ->
+      %{
+        "name" => f["name"],
+        "amount_milli" => milli(f["amount"]),
+        "temperature_milli" => milli(f["temperature"])
+      }
+    end)
   end
 
   defp stacks(n), do: Enum.map(collection(n), &Map.take(&1, ["name", "quality", "count"]))

@@ -522,7 +522,8 @@ local function run()
   test('unsupported-and-locked-recipes', function()
     local e = assembler2
     prepare(e, 'iron-gear-wheel')
-    reject('unsupported_recipe', 'set_recipe', recipe_args(e, 'electric-engine-unit'))
+    -- Fluid recipes are allowed when the machine has matching fluid boxes.
+    set(e, 'electric-engine-unit'); set(e, 'iron-gear-wheel')
     reject('unsupported_recipe', 'set_recipe', recipe_args(e, 'sulfur'))
     game.forces.player.recipes['copper-cable'].enabled = false
     reject('invalid_recipe', 'set_recipe', recipe_args(e, 'copper-cable'))
@@ -571,6 +572,47 @@ local function run()
     eq(ok('order_deconstruction', {name = 'wooden-chest', position = crate.position, cancel = true}).marked, false)
     ghosts[1].destroy(); roboport.destroy(); requester.destroy(); crate.destroy()
     empty_items()
+  end)
+  test('oil-infrastructure-through-effects', function()
+    local surface, force = actor.surface, actor.force
+    actor.teleport({-5, -10})
+    empty_items()
+    local oil = assert(surface.create_entity{name = 'crude-oil', position = {-9.5, -12.5}, amount = 300000})
+    for name, n in pairs{pumpjack = 1, ['oil-refinery'] = 1, pipe = 2, ['pipe-to-ground'] = 2, ['storage-tank'] = 1} do
+      carried.insert{name = name, count = n}
+    end
+    force.recipes['basic-oil-processing'].enabled = true
+    -- Build is covered by its own typed tests; here it only constructs the layout.
+    local function build(item, x, y, direction)
+      local r = remote.call('bot', 'request', {method = 'build', bot = 'default',
+        args = {item = item, position = {x = x, y = y}, direction = direction}})
+      assert(r.ok, item .. ': ' .. helpers.table_to_json(r))
+      return r.data
+    end
+    build('pumpjack', -9.5, -12.5, 'east')
+    build('oil-refinery', 0.5, -12.5, 'north')
+    build('pipe', -7.5, -12.5, 'north'); build('pipe', -6.5, -12.5, 'north')
+    build('pipe-to-ground', -5.5, -12.5, 'west'); build('pipe-to-ground', -2.5, -15.5, 'east')
+    build('storage-tank', -1.5, -6.5, 'north')
+    local refinery = surface.find_entity('oil-refinery', {0.5, -12.5})
+    set(refinery, 'basic-oil-processing')
+    local tank = surface.find_entity('storage-tank', {-1.5, -6.5})
+    eq(tank.insert_fluid{name = 'water', amount = 1000}, 1000)
+
+    local fluids = ok('inspect_fluids', {position = {x = -5, y = -12}, radius = 8})
+    local by_name = {}
+    for _, e in ipairs(fluids.entities) do by_name[e.name] = (by_name[e.name] or 0) + 1 end
+    eq(by_name.pumpjack, 1); eq(by_name['oil-refinery'], 1); eq(by_name.pipe, 2)
+    eq(by_name['pipe-to-ground'], 2); eq(by_name['storage-tank'], 1)
+    for _, e in ipairs(fluids.entities) do
+      if e.name == 'storage-tank' then eq(e.fluids[1].name, 'water'); eq(e.fluids[1].amount, 1000) end
+      if e.name == 'pumpjack' then eq(e.status, 'no_power') end
+    end
+    assert(oil.valid)
+    for _, e in pairs(surface.find_entities_filtered{area = {{-12, -16}, {4, -4}}, force = force}) do
+      if e.type ~= 'character' then e.destroy() end
+    end
+    oil.destroy(); empty_items(); actor.teleport({0, 0})
   end)
   test('production-and-map-overview', function()
     -- Flows commit at the end of the tick; production-flow-statistics reads them later.

@@ -107,6 +107,42 @@ defmodule Effectorio.ExpansionTest do
 
     assert {:error, _} = Eyg.handle("InspectProduction", %{"window" => "5m"}, call, nil)
     assert {:error, _} = Eyg.handle("InspectMap", %{"radius" => 129}, call, nil)
+
+    fluids = fn :inspect_fluids, %{"position" => %{"x" => 1.5, "y" => -1.0}, "radius" => 4} ->
+      ok(%{
+        "truncated" => false,
+        "entities" => [
+          %{
+            "name" => "storage-tank",
+            "position" => %{"x" => 1.5, "y" => -1.5},
+            "status" => "",
+            "fluids" => [%{"name" => "water", "amount" => 1000.25, "temperature" => 15}]
+          }
+        ]
+      })
+    end
+
+    assert {:ok, %{"entities" => [tank]}} =
+             Eyg.handle(
+               "InspectFluids",
+               %{"position" => %{"x2" => 3, "y2" => -2}, "radius" => 4},
+               fluids,
+               nil
+             )
+
+    assert tank["y_milli"] == -1500
+
+    assert tank["fluids"] == [
+             %{"name" => "water", "amount_milli" => 1_000_250, "temperature_milli" => 15_000}
+           ]
+
+    assert {:error, _} =
+             Eyg.handle(
+               "InspectFluids",
+               %{"position" => %{"x2" => 0, "y2" => 0}, "radius" => 9},
+               fluids,
+               nil
+             )
   end
 
   test "area inspection converts half tiles, bounds queries, and reports observed terrain" do

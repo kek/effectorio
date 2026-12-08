@@ -126,7 +126,10 @@ e.force = {name='enemy'}; fails('wrong_force', set); e.force = force
 c.can_reach_entity = function() return false end; fails('out_of_reach', set)
 c.can_reach_entity = function() return true end
 force.recipes.gear.enabled = false; fails('invalid_recipe', set); force.recipes.gear.enabled = true
-force.recipes.gear.ingredients[1].type = 'fluid'; fails('unsupported_recipe', set); force.recipes.gear.ingredients[1].type = 'item'
+force.recipes.gear.ingredients[1].type = 'fluid'; fails('unsupported_recipe', set)
+e.prototype.fluidbox_prototypes = {{production_type = 'input'}}
+assert(set().recipe == 'gear', 'a fluid ingredient fits an input fluid box')
+e.recipe = nil; writes = 0; e.prototype.fluidbox_prototypes = {}; force.recipes.gear.ingredients[1].type = 'item'
 e.prototype.crafting_categories = {}; fails('unsupported_recipe', set); e.prototype.crafting_categories.crafting = true
 e.recipe_locked = true; fails('recipe_locked', set); e.recipe_locked = false
 for _, k in ipairs{1,2,3,4} do

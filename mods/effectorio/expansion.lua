@@ -193,11 +193,24 @@ function M.register(methods, ctx)
       if recipe.has_category(category) then supported = true end
     end
     check(supported, 'unsupported_recipe', 'machine does not support recipe category')
-    for _, list in ipairs{recipe.ingredients, recipe.products} do
+    -- Fluid ingredients and products must each have a fluid box of the right
+    -- direction. Changing recipe below also requires every fluid store empty,
+    -- so no fluid can be lost.
+    local boxes = {input = 0, output = 0}
+    for _, box in ipairs(e.prototype.fluidbox_prototypes or {}) do
+      local kind = box.production_type
+      if kind == 'input' or kind == 'input-output' then boxes.input = boxes.input + 1 end
+      if kind == 'output' or kind == 'input-output' then boxes.output = boxes.output + 1 end
+    end
+    for kind, list in pairs{input = recipe.ingredients, output = recipe.products} do
       check(#list <= 64, 'unsupported_recipe', 'recipe is too large')
+      local fluids = 0
       for _, item in ipairs(list) do
-        check(item.type == 'item', 'unsupported_recipe', 'only item recipes are supported')
+        check(item.type == 'item' or item.type == 'fluid', 'unsupported_recipe', 'unsupported ingredient type')
+        if item.type == 'fluid' then fluids = fluids + 1 end
       end
+      check(fluids <= boxes[kind], 'unsupported_recipe',
+        'machine has too few fluid ' .. kind .. 's for this recipe')
     end
     check(#recipe.ingredients <= (e.prototype.ingredient_count or 0),
       'unsupported_recipe', 'recipe exceeds machine ingredient capacity')

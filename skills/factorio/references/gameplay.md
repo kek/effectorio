@@ -364,6 +364,24 @@ Oil (from base data):
 | Lubricant | 10 heavy oil | 10 lubricant | 1 s |
 
 - Pumpjack yield declines with extraction toward a 20 % minimum.
+
+Oil machines (base data):
+
+| Machine | Size | Power | Speed | Fluid connections, facing north |
+| --- | --- | --- | --- | --- |
+| Pumpjack | 3×3 | 90 kW | mining 1 | One output at relative (1, −1), opening north. Must sit centred on a crude-oil field. A 100 % field gives about 10 crude/s. |
+| Oil refinery | 5×5 | 420 kW | crafting 1 | Inputs at (−1, 2) and (1, 2), opening south; outputs at (−2, −2), (0, −2) and (2, −2), opening north. |
+| Chemical plant | 3×3 | 210 kW | crafting 1 | Inputs at (−1, −1) and (1, −1), opening north; outputs at (−1, 1) and (1, 1), opening south. |
+
+- Positions are relative to the machine's centre. A connection opens toward the
+  neighbouring tile, so the pipe goes one tile further out: for a north-facing
+  refinery, input pipes at (−1, 3) and (1, 3), output pipes at y = −3. Rotating
+  the machine rotates these positions with it (east: (x, y) → (−y, x)).
+- A recipe's fluid ingredients and products fill the machine's input and output
+  boxes in order, as `InspectRecipe` lists them. Confirm the hookup with
+  `InspectFluids` once fluid flows.
+- Assembling machines 2 and 3 have one fluid input and one fluid output, used
+  only by recipes with fluids (such as electric engine units).
 - A refinery stops when **any** output is full. Every product needs a sink or
   cracking; storage tanks only delay the problem.
 

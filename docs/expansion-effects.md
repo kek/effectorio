@@ -15,6 +15,7 @@ graphical client's installation or connectivity.
 | `InspectWater` | `{radius}` | Up to 200 generated water-collision tiles within 1–64 tiles of the bot, plus truncation. A truncated result does not identify the globally nearest shore. |
 | `InspectTechnology` | `{name}` | Enabled/researched state, prerequisites, science ingredients/cost, current progress and normal craft/mining trigger requirements. |
 | `InspectMachine` | `{name,position}` | Health, status, recipe, energy/network, separate input/output/fuel/ammo/storage/module inventories and fluid amounts/temperatures. All entity qualities accepted, with ambiguity rejection. Friendly inventories only; known generated position within 64 tiles of the bot. |
+| `InspectFluids` | `{position,radius}` | Every own entity with fluid boxes in a square of radius 1–8 around a point within 64 tiles (pipes, underground pipes, tanks, pumps, pumpjacks, refineries, chemical plants, boilers): `{tick,entities:[{name,x_milli,y_milli,status,fluids:[{name,amount_milli,temperature_milli}]}],truncated}`, at most 64 entities. Empty fluid boxes are omitted from `fluids`. Works without a character. |
 | `InspectLogistics` | `{position}` | The robot network covering a point within 64 tiles: `{tick,covered,roboports,construction_robots,construction_available,logistic_robots,logistic_available,items,truncated,requests}`. Robot totals include robots in roboports. `items` lists up to 32 stored stacks, largest first. `requests` are the bot's own. Works without a character. |
 | `InspectProduction` | `{window}` | Force-wide item counts produced and consumed in the last `"1m"`, `"10m"` or `"1h"`, from Factorio's production statistics. Returns `{tick,window,ticks,items:[{name,produced,consumed}],truncated}`, busiest first, at most 64 items. Divide by `ticks/3600` for a per-minute rate. |
 | `InspectMap` | `{radius}` | Schematic of the area within 8–128 tiles of the bot: `{tick,x,y,cell,rows,truncated}`. Each row is a string of one character per `cell`-tile square from `x,y`, at most 64×64 cells, showing the highest-priority content: `e` enemy, `@` bot, `m` machine, `d` drill, `p` power, `t` defense, `i` inserter, `c` chest, `b` belt, `f` pipe, `o` other own entity, `r` ore, `w` water, `.` empty. |
@@ -61,7 +62,7 @@ and preserve damage.
 |---|---|---|
 | `BuildUnderground` | `{position,direction,end_type}` | Explicit `input`/`output` endpoint, normal underground-belt item and placement rules. |
 | `ConnectPower` | `{from,to}` | Two reachable friendly small poles, normal copper wire reach, player wire origin; existing connection is a no-op. Never overrides wire reach. |
-| `SetRecipe` | `{name,position,recipe}` | Any reachable friendly `assembling-machine` prototype, unlocked item-only recipe within its crafting categories and ingredient capacity. Changes require empty input/output/trash/dump/module inventories and all fluid stores, no active craft/productivity progress and no recipe lock/fixed recipe. Same recipe is a no-op. |
+| `SetRecipe` | `{name,position,recipe}` | Any reachable friendly `assembling-machine` prototype, unlocked recipe within its crafting categories and ingredient capacity. Fluid ingredients and products each need a fluid box of the matching direction, so refineries, chemical plants and fluid-capable assemblers accept fluid recipes. Changes require empty input/output/trash/dump/module inventories and all fluid stores, no active craft/productivity progress and no recipe lock/fixed recipe. Same recipe is a no-op. |
 | `SetChestLimit` | `{name,position,slots}` | Reachable friendly ordinary or logistic chest, inventory bar supported, 1–48 slots and within actual inventory size. Hides excess slots from automation without deleting contents. |
 
 `SetRecipe` uses the machine's native class, crafting categories and ingredient
@@ -192,7 +193,7 @@ items, never replay completed crafting or replace lost inventory through grants.
 Read-only inspections do not need a living character. Without one,
 `InspectArea`, `InspectCombat`, `InspectResources`, `InspectEntity`,
 `InspectMachine`, `InspectTransport`, `InspectWater`, `InspectTechnology`,
-`InspectProduction`, `InspectMap`, `InspectRecipe` and `Wait` observe from where the character was last seen, or
+`InspectProduction`, `InspectMap`, `InspectFluids`, `InspectLogistics`, `InspectRecipe` and `Wait` observe from where the character was last seen, or
 from the player force's spawn position if it was never seen. The `no_character`
 error names that position. Ranges stay 64 tiles from it. `InspectCombat` then
 reports zero health, no gun and `can_shoot: false`. `InspectBot`, equipment and

@@ -143,6 +143,15 @@ defmodule Effectorio.TestHeadless do
     """
   end
 
+  def replay_source("InspectFluids") do
+    """
+    match perform InspectFluids(input.request) {
+      Ok(s) -> {{accepted: True({}), entities: s.entities, error: ""}}
+      Error(e) -> {{accepted: False({}), entities: [], error: e}}
+    }
+    """
+  end
+
   def replay_source("InspectLogistics") do
     """
     match perform InspectLogistics(input.request) {

@@ -62,6 +62,31 @@ function M.register(methods, ctx)
     return out
   end
 
+  -- Every own fluid-holding entity in a small square, to trace pipes and tanks.
+  methods.inspect_fluids = function(a)
+    check(type(a) == 'table', 'invalid_argument', 'arguments are required')
+    local p = ctx.position(a.position)
+    local radius = integer(a.radius, 'radius', 1, 8)
+    local o = ctx.observer()
+    check(ctx.distance(o.position, p) <= 64, 'out_of_range', 'position is more than 64 tiles away')
+    local found = o.surface.find_entities_filtered{force = o.force,
+      area = {{p.x - radius, p.y - radius}, {p.x + radius, p.y + radius}}}
+    local out = {entities = {}, truncated = false}
+    for _, e in ipairs(found) do
+      if next(e.prototype.fluidbox_prototypes or {}) then
+        if #out.entities == 64 then out.truncated = true; break end
+        local fluids = {}
+        for i = 1, math.min(e.fluids_count or 0, 16) do
+          local f = e.get_fluid(i)
+          if f then fluids[#fluids + 1] = {name = f.name, amount = f.amount, temperature = f.temperature or 0} end
+        end
+        out.entities[#out.entities + 1] = {name = e.name, position = {x = e.position.x, y = e.position.y},
+          status = ctx.status_names[e.status] or '', fluids = fluids}
+      end
+    end
+    return out
+  end
+
   methods.inspect_map = function(a)
     check(type(a) == 'table', 'invalid_argument', 'arguments are required')
     local radius = integer(a.radius, 'radius', 8, 128)
