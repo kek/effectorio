@@ -15,11 +15,9 @@ defmodule Effectorio.Pi.Controller do
   @max_record 32 * 1024 * 1024
   @tool_history_limit 100
   @default_objective """
-  Improve factory production and defenses. Choose a bottleneck after measuring
-  a fresh baseline, then make and verify a material throughput or production
-  capacity improvement using comparable in-game intervals. Protect the factory
-  and any expansion with armed coverage and verify ammunition supply. Prioritize
-  immediate threats. Verify sustained output without further bot deliveries.
+  Increase the factory's sustained production and keep it and any expansion
+  defended. An improvement counts only when measured in game and sustained
+  without further bot deliveries.
   """
   @report_instructions """
   Keep working through useful and safe steps within the current round. After an

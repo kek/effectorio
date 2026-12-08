@@ -263,28 +263,26 @@ burner inserters, gears, belts, wooden/iron chests and firearm magazines are
 available at the start; steam power, electronics, labs, gun turrets, walls and
 electric drills need trigger technologies or red research first.
 
-A sound bootstrap order for a fresh bot:
+What constrains a factory, whatever order you choose:
 
-1. **Scout**: inspect the bot, nearby resources (iron, copper, coal, stone,
-   water, trees) and any enemy bases and worms. Choose a base site with ore and
-   coal close together, water reachable for steam, and distance from nests.
-2. **Hand stage**: mine stone, coal and iron; craft stone furnaces and burner
-   drills. Wood from trees is needed for small electric poles.
-3. **Burner stage**: a self-fuelling coal drill pair, burner drills feeding
-   furnaces directly for iron and copper, and a coal supply plan for every burner.
-   Smelting 50 iron and 10 copper plates completes the steam power and
-   electronics triggers.
-4. **Power and first lab**: offshore pump → boiler → two steam engines with
-   belt-fed coal, poles to the work area, a lab (crafting it unlocks red science).
-5. **Defence**: research gun turret and stone wall first, then place turrets with
-   ammo between the base and observed enemy bases before pollution grows.
-6. **Research**: electric mining drill, automation, logistics, then automate
-   gears and red packs, then green.
-7. **Scale**: electric drills on belts, smelting columns, a main bus, then steel,
-   oil and further science tiers.
+- Research is a dependency graph. `InspectTechnology` gives each technology's
+  prerequisites, cost and trigger. Trigger technologies complete by doing
+  something in the world (smelting plates, mining crude oil), not in labs.
+- Every electric machine depends on one supply: water, boilers with continuous
+  fuel, steam engines and poles. When that supply fails, everything electric
+  stops at once.
+- Every burner entity needs its own continuing fuel supply. Fuel delivered by
+  the bot is a buffer that runs out; only a belt or inserter feed sustains it.
+- Sustained output is bounded by the slowest link from extraction to
+  consumption. Buffers and hand deliveries hide a slow link only until they
+  empty.
+- Pollution from boilers, drills and furnaces reaches spawners and causes
+  attacks, and enemies evolve with time and pollution. Defences protect only
+  while their ammunition supply lasts.
+- Each science tier needs new production chains (pack recipes are in the
+  reference). Later tiers depend on steel, oil and fluids.
 
-Keep every stage verifiable: inspect production, fuel and ammunition before
-moving on, and size each step by the calculation formulas in the reference.
+Size work with the reference's formulas and verify it with fresh inspections.
 
 ## Observe → plan → act in bounded stages
 

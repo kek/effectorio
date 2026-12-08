@@ -247,13 +247,14 @@ need uranium processing and fuel-cell management.
 
 - Labs consume packs per research unit; more labs research faster.
 - Equal-speed assembler ratio for red:green is **5:6**.
-- Suggested early order for an agent on a map with enemies: complete the steam
-  power and electronics triggers while smelting → build a lab → **gun turret**
-  and **stone wall** → electric mining drill → automation → logistics →
-  logistic science pack → steel processing → fast inserter → electric energy
-  distribution → advanced material processing → engine → fluid handling →
-  oil gathering / oil processing (trigger: mine crude oil) → plastics →
-  advanced circuit → sulfur processing → chemical science pack.
+- Technologies form a dependency graph; `InspectTechnology` reports each one's
+  prerequisites, cost and trigger. Trigger technologies complete from actions in
+  the world: steam power and electronics from smelting plates, oil processing
+  from mining crude oil.
+- A science pack can be produced continuously only when every ingredient in its
+  recipe above is. Chemical packs need engine units (steel, gears, pipes),
+  advanced circuits (plastic from petroleum gas and coal) and sulfur (petroleum
+  gas and water), so they depend on oil processing and fluid handling.
 - Keep **physical projectile damage** and **weapon shooting speed** upgrades
   ahead of evolution.
 - Mining productivity, inserter capacity and belt tiers are high-value later
@@ -392,7 +393,7 @@ Fluids (2.x):
 
 ## 13. Diagnosing a stalled factory
 
-Check in this order, with fresh inspections:
+Causes, from the most global to the most local, as seen in fresh inspections:
 
 1. **Power**: low satisfaction slows every machine; a boiler without fuel or
    water stops all steam.
@@ -406,8 +407,8 @@ Check in this order, with fresh inspections:
 7. **Resources**: depleted ore, or mixed ore jamming a furnace.
 8. **Damage**: enemies destroyed an entity in the chain.
 
-Fix the first failure in the chain, then reinspect; downstream symptoms often
-clear on their own.
+A failure upstream shows up as symptoms in every machine downstream of it, so
+downstream symptoms often clear once the first failure in the chain is fixed.
 
 ## 14. Space Age
 
